@@ -1,6 +1,7 @@
 // The only file that touches the page. It connects timer + rewards + storage.
 import * as T from './timer.js';
 import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
+import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { cardFace, esc } from './portrait.js';
 import { load, save } from './storage.js';
@@ -50,9 +51,10 @@ function finish() {
   const finished = state.finished + 1;
   const pack = packForSession(finished);
   const minutes = Math.floor(durationMs / MIN); // demo sessions log 0
-  $('status').textContent = `Session done. You earned ${pack === 'album' ? 'an album' : 'a pack'}.`;
+  $('status').textContent = `Session done. You earned ${pack === 'album' ? 'an album' : 'a pack'}${minutes >= MIN_MINUTES ? ` and a ${state.hobby} fansign entry` : ''}.`;
   update({
     finished,
+    raffle: addEntry(state.raffle, state.hobby, minutes),
     packs: [...state.packs, pack],
     sessions: minutes ? [...state.sessions, { hobby: state.hobby, minutes, at: endsAt }] : state.sessions,
     timer: newTimer(pack === 'album' ? 'long' : 'short'),
@@ -101,6 +103,22 @@ function render() {
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
     }).join('')}</div>`).join('');
 
+  $('raffles').replaceChildren(...state.hobbies.map((h) => {
+    const n = state.raffle.entries[h] ?? 0;
+    const row = document.createElement('li');
+    const name = document.createElement('b');
+    const info = document.createElement('span');
+    const button = document.createElement('button');
+    name.textContent = h;
+    info.textContent = `Entries: ${n} (${ENTRIES_NEEDED} needed), ${winPercent(state.raffle.losses[h] ?? 0)}% chance`;
+    button.textContent = 'Enter raffle';
+    button.setAttribute('aria-label', `Enter ${h} raffle`);
+    button.disabled = n < ENTRIES_NEEDED;
+    button.onclick = () => runRaffle(h);
+    row.append(name, info, button);
+    return row;
+  }));
+
   const since = Date.now() - 7 * 24 * 60 * MIN;
   const totals = {};
   for (const s of state.sessions) if (s.at > since) totals[s.hobby] = (totals[s.hobby] ?? 0) + s.minutes;
@@ -148,13 +166,9 @@ $('add').onsubmit = (e) => {
   });
 };
 
-$('open').onclick = () => {
-  const [type, ...packs] = state.packs;
-  const ids = openPack(type, ALL_CARDS, month(), Math.random, state.pity);
-  const gotLegendary = ids.some((id) => getCard(id).tier.id === 'legendary');
-  const before = state.collection;
-  // Save the pull before the animation, so closing the tab can't lose cards.
-  update({ packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary) });
+function reveal(title, ids, before) {
+  $('pulltitle').textContent = title;
+  $('pull').classList.toggle('single', ids.length === 1);
   $('pull').innerHTML = ids.map((id) =>
     `<button class="flip" aria-label="Reveal card"><span class="inner"><span class="back">poca</span>
      <span class="front">${cardFace(getCard(id))}</span></span><small>${getCard(id).tier.label}, ${before[id] ? 'duplicate' : 'new'}</small></button>`).join('');
@@ -166,7 +180,31 @@ $('open').onclick = () => {
     };
   });
   $('reveal').showModal();
+}
+
+$('open').onclick = () => {
+  const [type, ...packs] = state.packs;
+  const ids = openPack(type, ALL_CARDS, month(), Math.random, state.pity);
+  const gotLegendary = ids.some((id) => getCard(id).tier.id === 'legendary');
+  const before = state.collection;
+  // Save the pull before the animation, so closing the tab can't lose cards.
+  update({ packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary) });
+  reveal('Tap to reveal', ids, before);
 };
+
+function runRaffle(hobby) {
+  const { won, raffle } = enterRaffle(state.raffle, hobby);
+  if (!won) {
+    $('result').textContent = `Not this time. You got a pack instead, and your next ${hobby} raffle has a ${winPercent(raffle.losses[hobby])}% chance.`;
+    return update({ raffle, packs: [...state.packs, 'pack'] });
+  }
+  const before = state.collection;
+  const id = drawFansign(ALL_CARDS, month());
+  $('result').textContent = `You won the ${hobby} fansign!`;
+  update({ raffle, collection: addCards(before, [id]) });
+  reveal('You won the fansign!', [id], before);
+}
+
 $('preview').onclick = () => { preview = !preview; render(); };
 $('all').onclick = () => $('pull').querySelectorAll('.flip').forEach((b) => b.click());
 $('close').onclick = () => $('reveal').close();

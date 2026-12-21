@@ -6,6 +6,7 @@ export const DEFAULT_STATE = {
   finished: 0, // focus sessions completed
   packs: ['pack'], // one welcome pack
   pity: 0, // packs opened in a row without a Legendary
+  raffle: { entries: {}, losses: {} }, // fansign raffles, per hobby
   collection: {},
   sessions: [], // { hobby, minutes, at }
   hobbies: ['Study', 'Coding', 'Drawing'],
