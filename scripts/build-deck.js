@@ -1,0 +1,53 @@
+// Browsers can't list a folder, so this script does it and writes
+// cards/local/deck.json for the app to load.
+import { readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { join, parse } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { VERSIONS } from '../src/cards.js';
+
+const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
+
+const folders = (dir) =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => d.name).sort();
+const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
+
+// "winter-2.jpg" -> winter. Names it doesn't know count as album photos.
+export const versionOf = (file) => {
+  const word = parse(file).name.toLowerCase().match(/^[a-z]+/)?.[0];
+  return (VERSIONS.find((v) => v.words.includes(word)) ?? VERSIONS[0]).id;
+};
+
+export function buildDeck(root, urlBase = 'cards/local') {
+  const members = [];
+  const skipped = [];
+  for (const group of folders(root)) {
+    for (const name of folders(join(root, group))) {
+      const files = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
+      if (!files.length) { skipped.push(`${group}/${name}`); continue; }
+      const url = (f) => [urlBase, ...[group, name, f].map(encodeURIComponent)].join('/');
+      const counts = {};
+      const photos = files.map((f) => {
+        const version = versionOf(f);
+        const n = (counts[version] = (counts[version] ?? 0) + 1);
+        return { id: n === 1 ? version : `${version}-${n}`, version, url: url(f) };
+      });
+      members.push({ id: slug(`${group}-${name}`), name, group, photos });
+    }
+  }
+  return { members, skipped };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const root = 'cards/local';
+  const out = join(root, 'deck.json');
+  const { members, skipped } = existsSync(root) ? buildDeck(root) : { members: [], skipped: [] };
+  for (const s of skipped) console.log(`Skipped ${s}: no jpg, png, webp or gif inside`);
+  if (members.length) {
+    writeFileSync(out, JSON.stringify({ members }, null, 2));
+    console.log(`Private deck: ${members.length} members, ${members.reduce((n, m) => n + m.photos.length, 0)} cards`);
+  } else {
+    rmSync(out, { force: true });
+    console.log('No private photos found, using the default deck');
+  }
+}

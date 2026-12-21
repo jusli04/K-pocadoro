@@ -1,0 +1,187 @@
+// The only file that touches the page. It connects timer + rewards + storage.
+import * as T from './timer.js';
+import { openPack, addCards, packForSession, SESSIONS_PER_SET } from './rewards.js';
+import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
+import { cardFace, esc } from './portrait.js';
+import { load, save } from './storage.js';
+
+const $ = (id) => document.getElementById(id);
+const MIN = 60_000;
+const NAMES = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+let state = load();
+let audio;
+let filter = 'all'; // which card version the binder shows
+let preview = false; // show every card without unlocking it
+
+const focusMs = () => (state.length === 'demo' ? 10_000 : Number(state.length) * MIN);
+const month = () => new Date().getMonth() + 1;
+const newTimer = (mode) =>
+  T.createTimer(mode, mode === 'focus' ? focusMs() : mode === 'short' ? 5 * MIN : 15 * MIN);
+state.timer ??= newTimer('focus');
+
+function update(patch) {
+  state = { ...state, ...patch };
+  save(state);
+  render();
+}
+
+function chime() {
+  if (!audio) return;
+  [660, 880, 1320].forEach((hz, i) => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    const t = audio.currentTime + i * 0.16;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0.15, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.4);
+  });
+}
+
+function finish() {
+  const { mode, durationMs, endsAt } = state.timer;
+  chime();
+  if (mode !== 'focus') {
+    $('status').textContent = 'Break over. Ready for the next one?';
+    return update({ timer: newTimer('focus') });
+  }
+  const finished = state.finished + 1;
+  const pack = packForSession(finished);
+  const minutes = Math.floor(durationMs / MIN); // demo sessions log 0
+  $('status').textContent = `Session done. You earned ${pack === 'album' ? 'an album' : 'a pack'}.`;
+  update({
+    finished,
+    packs: [...state.packs, pack],
+    sessions: minutes ? [...state.sessions, { hobby: state.hobby, minutes, at: endsAt }] : state.sessions,
+    timer: newTimer(pack === 'album' ? 'long' : 'short'),
+  });
+}
+
+function renderClock() {
+  const t = state.timer;
+  const left = T.getRemaining(t, Date.now());
+  $('clock').textContent = T.formatTime(left);
+  $('fill').style.transform = `scaleY(${1 - left / t.durationMs})`;
+  document.title = T.isRunning(t) ? `${T.formatTime(left)} ${NAMES[t.mode]}` : 'Pocadoro';
+}
+
+function render() {
+  const t = state.timer;
+  const running = T.isRunning(t);
+  const started = running || t.remainingMs < t.durationMs;
+  renderClock();
+  $('mode').textContent = t.mode === 'focus' ? state.hobby : NAMES[t.mode];
+  $('go').textContent = running ? 'Pause' : started ? 'Resume' : 'Start';
+  $('reset').textContent = t.mode === 'focus' ? 'Reset' : 'Skip break';
+  $('length').value = state.length;
+  $('length').disabled = $('hobby').disabled = started && t.mode === 'focus';
+
+  const inSet = state.finished % SESSIONS_PER_SET;
+  $('set').innerHTML = Array.from({ length: SESSIONS_PER_SET }, (_, i) =>
+    `<li class="${i < inSet ? 'on' : ''}">${i === 3 ? 'Album' : 'Pack'}</li>`).join('');
+
+  $('hobby').replaceChildren(...state.hobbies.map((h) => new Option(h, h, false, h === state.hobby)));
+  $('open').disabled = !state.packs.length;
+  $('open').textContent = !state.packs.length ? 'No packs yet'
+    : `Open ${state.packs[0] === 'album' ? 'album' : 'pack'} (${state.packs.length} waiting)`;
+
+  const owned = ALL_CARDS.filter((c) => state.collection[c.id]).length;
+  $('preview').textContent = preview ? 'Show my cards' : 'Preview all';
+  $('preview').setAttribute('aria-pressed', preview);
+  $('count').textContent = `${owned} of ${ALL_CARDS.length} cards`;
+  const shown = ALL_CARDS.filter((c) => filter === 'all' || c.version.id === filter);
+  $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
+    `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
+      const n = state.collection[c.id];
+      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}</div>`
+        : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
+    }).join('')}</div>`).join('');
+
+  const since = Date.now() - 7 * 24 * 60 * MIN;
+  const totals = {};
+  for (const s of state.sessions) if (s.at > since) totals[s.hobby] = (totals[s.hobby] ?? 0) + s.minutes;
+  const max = Math.max(1, ...Object.values(totals));
+  $('week').replaceChildren(...state.hobbies.map((h) => {
+    const row = document.createElement('li');
+    const name = document.createElement('span');
+    const bar = document.createElement('div');
+    const mins = document.createElement('b');
+    name.textContent = h; // textContent, because the user typed it
+    bar.style.width = `${((totals[h] ?? 0) / max) * 100}%`;
+    mins.textContent = `${totals[h] ?? 0} min`;
+    const track = document.createElement('div');
+    track.append(bar);
+    row.append(name, track, mins);
+    return row;
+  }));
+}
+
+$('go').onclick = () => {
+  try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
+  const now = Date.now();
+  const running = T.isRunning(state.timer);
+  if (!running) $('status').textContent = '';
+  update({ timer: running ? T.pause(state.timer, now) : T.start(state.timer, now) });
+};
+$('reset').onclick = () => update({ timer: newTimer('focus') });
+$('length').onchange = (e) => {
+  state.length = e.target.value;
+  update(state.timer.mode === 'focus' ? { timer: newTimer('focus') } : {});
+};
+$('hobby').onchange = (e) => update({ hobby: e.target.value });
+$('newhobby').value = state.draft;
+$('newhobby').oninput = (e) => { state.draft = e.target.value; save(state); };
+$('add').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('newhobby').value.trim();
+  $('newhobby').value = '';
+  if (!name) return;
+  const locked = $('hobby').disabled;
+  update({
+    draft: '',
+    hobbies: state.hobbies.includes(name) ? state.hobbies : [...state.hobbies, name],
+    hobby: locked ? state.hobby : name,
+  });
+};
+
+$('open').onclick = () => {
+  const [type, ...packs] = state.packs;
+  const ids = openPack(type, ALL_CARDS, month());
+  const before = state.collection;
+  // Save the pull before the animation, so closing the tab can't lose cards.
+  update({ packs, collection: addCards(before, ids) });
+  $('pull').innerHTML = ids.map((id) =>
+    `<button class="flip" aria-label="Reveal card"><span class="inner"><span class="back">poca</span>
+     <span class="front">${cardFace(getCard(id))}</span></span><small>${getCard(id).tier.label}, ${before[id] ? 'duplicate' : 'new'}</small></button>`).join('');
+  $('pull').querySelectorAll('.flip').forEach((b, i) => {
+    b.onclick = () => {
+      const c = getCard(ids[i]);
+      b.classList.add('up');
+      b.setAttribute('aria-label', `${c.member.name}, ${c.version.label}, ${c.tier.label}`);
+    };
+  });
+  $('reveal').showModal();
+};
+$('preview').onclick = () => { preview = !preview; render(); };
+$('all').onclick = () => $('pull').querySelectorAll('.flip').forEach((b) => b.click());
+$('close').onclick = () => $('reveal').close();
+
+function tick() {
+  if (T.isDone(state.timer, Date.now())) finish();
+  else if (T.isRunning(state.timer)) renderClock();
+}
+await loadLocalDeck();
+const used = VERSIONS.filter((v) => ALL_CARDS.some((c) => c.version === v));
+$('filter').append(...used.map((v) => new Option(v.label, v.id)));
+$('filter').onchange = (e) => { filter = e.target.value; render(); };
+$('odds').innerHTML = TIERS.map((t) => {
+  const names = used.filter((v) => v.tier === t.id).map((v) =>
+    v.label + (v.months ? (inSeason(v, month()) ? ' (in season)' : ' (out of season)') : ''));
+  return `<li class="${t.id}"><b>${t.label} ${Math.round(t.chance * 100)}%</b>${names.join(', ') || 'No cards yet'}</li>`;
+}).join('');
+render();
+tick();
+setInterval(tick, 250);
+document.addEventListener('visibilitychange', tick);

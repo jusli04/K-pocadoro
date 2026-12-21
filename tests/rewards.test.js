@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { packForSession, rollTier, drawCard, openPack, addCards } from '../src/rewards.js';
+import { ALL_CARDS, TIERS, getCard } from '../src/cards.js';
+
+const DEC = 12;
+const APR = 4;
+
+test('every 4th session earns an album', () => {
+  assert.deepEqual([1, 2, 3, 4, 8].map(packForSession), ['pack', 'pack', 'pack', 'album', 'album']);
+});
+
+test('tier chances add up to 1 and rolls follow them', () => {
+  assert.ok(Math.abs(TIERS.reduce((s, t) => s + t.chance, 0) - 1) < 1e-9);
+  assert.deepEqual([0.69, 0.8, 0.95, 0.99].map((n) => TIERS[rollTier(() => n)].id),
+    ['common', 'rare', 'epic', 'legendary']);
+});
+
+test('winter cards drop in December but not in April', () => {
+  assert.equal(getCard(drawCard(ALL_CARDS, () => 0.95, DEC)).version.id, 'winter');
+  assert.equal(getCard(drawCard(ALL_CARDS, () => 0.95, APR)).tier.id, 'rare');
+});
+
+test('a deck with one kind of photo still works', () => {
+  const onlyFansigns = ALL_CARDS.filter((c) => c.version.id === 'fansign');
+  assert.match(drawCard(onlyFansigns, () => 0, APR), /fansign/);
+  const onlyWinter = ALL_CARDS.filter((c) => c.version.id === 'winter');
+  assert.match(drawCard(onlyWinter, () => 0, APR), /winter/);
+});
+
+test('the last album card is never common', () => {
+  assert.equal(getCard(openPack('album', ALL_CARDS, DEC, () => 0).at(-1)).tier.id, 'rare');
+  assert.equal(getCard(openPack('pack', ALL_CARDS, DEC, () => 0).at(-1)).tier.id, 'common');
+});
+
+test('addCards counts duplicates without changing the original', () => {
+  const before = { 'haru-pet': 1 };
+  assert.deepEqual(addCards(before, ['haru-pet', 'rion-fansign']), { 'haru-pet': 2, 'rion-fansign': 1 });
+  assert.deepEqual(before, { 'haru-pet': 1 });
+});
+
+// Your first feature. Turn this into a real test, watch it fail, then build it.
+test.todo('pity: 10 packs without a Legendary card guarantees one in the next pack');

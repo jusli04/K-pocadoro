@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+.env
+
+# Private photos: everything in here stays on this computer
+cards/local/*
+!cards/local/README.md
