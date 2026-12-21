@@ -1,6 +1,6 @@
 // The only file that touches the page. It connects timer + rewards + storage.
 import * as T from './timer.js';
-import { openPack, addCards, packForSession, SESSIONS_PER_SET } from './rewards.js';
+import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { cardFace, esc } from './portrait.js';
 import { load, save } from './storage.js';
@@ -87,6 +87,8 @@ function render() {
   $('open').textContent = !state.packs.length ? 'No packs yet'
     : `Open ${state.packs[0] === 'album' ? 'album' : 'pack'} (${state.packs.length} waiting)`;
 
+  $('pity').textContent = `Packs until a guaranteed Legendary: ${Math.max(1, PITY_LIMIT + 1 - state.pity)}`;
+
   const owned = ALL_CARDS.filter((c) => state.collection[c.id]).length;
   $('preview').textContent = preview ? 'Show my cards' : 'Preview all';
   $('preview').setAttribute('aria-pressed', preview);
@@ -148,10 +150,11 @@ $('add').onsubmit = (e) => {
 
 $('open').onclick = () => {
   const [type, ...packs] = state.packs;
-  const ids = openPack(type, ALL_CARDS, month());
+  const ids = openPack(type, ALL_CARDS, month(), Math.random, state.pity);
+  const gotLegendary = ids.some((id) => getCard(id).tier.id === 'legendary');
   const before = state.collection;
   // Save the pull before the animation, so closing the tab can't lose cards.
-  update({ packs, collection: addCards(before, ids) });
+  update({ packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary) });
   $('pull').innerHTML = ids.map((id) =>
     `<button class="flip" aria-label="Reveal card"><span class="inner"><span class="back">poca</span>
      <span class="front">${cardFace(getCard(id))}</span></span><small>${getCard(id).tier.label}, ${before[id] ? 'duplicate' : 'new'}</small></button>`).join('');

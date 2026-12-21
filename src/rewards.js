@@ -35,10 +35,15 @@ export function drawCard(cards, rng, month, minIndex = 0) {
   throw new Error('The deck has no cards');
 }
 
-export function openPack(type, cards, month, rng = Math.random) {
+export const PITY_LIMIT = 10;
+
+export function openPack(type, cards, month, rng = Math.random, pity = 0) {
   return Array.from({ length: CARDS_PER_PACK }, (_, i) => {
-    const guaranteed = type === 'album' && i === CARDS_PER_PACK - 1;
-    return drawCard(cards, rng, month, guaranteed ? 1 : 0);
+    const isLast = i === CARDS_PER_PACK - 1;
+    let minTier = 0; // 0 = Common, so anything can drop
+    if (isLast && type === 'album') minTier = 1; // Rare or better
+    if (isLast && pity >= PITY_LIMIT) minTier = TIERS.length - 1; // Legendary
+    return drawCard(cards, rng, month, minTier);
   });
 }
 
@@ -47,4 +52,12 @@ export function addCards(collection, cardIds) {
   const next = { ...collection };
   for (const id of cardIds) next[id] = (next[id] ?? 0) + 1;
   return next;
+}
+
+// pity = packs opened in a row without a Legendary
+export function nextPity(pity, gotLegendary) {
+  if (gotLegendary) {
+    return 0;
+  }
+  return pity + 1;
 }

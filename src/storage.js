@@ -5,6 +5,7 @@ export const DEFAULT_STATE = {
   timer: null,
   finished: 0, // focus sessions completed
   packs: ['pack'], // one welcome pack
+  pity: 0, // packs opened in a row without a Legendary
   collection: {},
   sessions: [], // { hobby, minutes, at }
   hobbies: ['Study', 'Coding', 'Drawing'],

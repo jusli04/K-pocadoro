@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { packForSession, rollTier, drawCard, openPack, addCards } from '../src/rewards.js';
+import { packForSession, rollTier, drawCard, openPack, addCards, nextPity } from '../src/rewards.js';
 import { ALL_CARDS, TIERS, getCard } from '../src/cards.js';
 
 const DEC = 12;
@@ -40,4 +40,13 @@ test('addCards counts duplicates without changing the original', () => {
 });
 
 // Your first feature. Turn this into a real test, watch it fail, then build it.
-test.todo('pity: 10 packs without a Legendary card guarantees one in the next pack');
+test('pity goes up each pack and resets on a Legendary', () => {
+  assert.equal(nextPity(0, false), 1);
+  assert.equal(nextPity(9, false), 10);
+  assert.equal(nextPity(9, true), 0);
+});
+test('10 dry packs guarantee a Legendary in the next one', () => {
+  const lastTier = (pity) => getCard(openPack('pack', ALL_CARDS, DEC, () => 0, pity).at(-1)).tier.id;
+  assert.equal(lastTier(9), 'common');
+  assert.equal(lastTier(10), 'legendary');
+});
