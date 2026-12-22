@@ -18,6 +18,23 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 .album.equipped{aspect-ratio:auto;display:block;padding:0}.equipped #cover{position:relative;aspect-ratio:5/6}.equipped #fill{display:none}
 .equipped .readout{background:var(--paper);border-top:3px solid var(--ink);padding:10px 12px 12px;gap:6px}
 .equipped #clock{font-size:clamp(44px,8vw,72px)}.equipped #set li{padding:2px 8px}
+/* Holo timer. --shine goes from 0 to 1 as the session runs; .full is added at zero. */
+.holo-layer,.holo-frame{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+[data-tier=epic] .holo-layer,[data-tier=legendary] .holo-layer,[data-tier=legendary] .holo-frame{display:block}
+.holo-layer{opacity:calc(.35 + var(--shine)*.3)}
+[data-tier=epic] .holo-layer{opacity:calc(.2 + var(--shine)*.25)}
+.full .holo-layer{opacity:1}[data-tier=epic].full .holo-layer{opacity:.6}
+.holo-layer::before,.holo-frame::before{content:"";position:absolute;top:0;bottom:0;left:-250%;width:400%;animation:shimmer 7s linear infinite}
+.holo-layer::before{background:linear-gradient(90deg,#7df9ff00 8%,#7df9ff80 16%,#fff7a880 22%,#ffffffb0 25%,#ff8be980 29%,#a98bff70 35%,#7df9ff00 44%) 0 0/25% 100%}
+.full .holo-layer::before{animation-duration:3.5s}
+.holo-frame{z-index:1;border-radius:11px;padding:9px;opacity:var(--shine);
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.holo-frame::before{background:linear-gradient(90deg,#ffe45c,#ff8be9,#a98bff,#7df9ff,#fff,#ffe45c) 0 0/25% 100%}
+.full .holo-frame::before{animation-duration:3s}
+@keyframes shimmer{from{transform:skewX(-20deg)}to{transform:skewX(-20deg) translateX(25%)}}
+.holo-layer b{display:none;position:absolute;width:26px;height:26px;margin:-13px;background:#fff;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);animation:twinkle 2.7s ease-in-out infinite}
+[data-tier=legendary].full .holo-layer b{display:block}
+@keyframes twinkle{0%,100%{transform:scale(0)}50%{transform:scale(1)}}
 #mode{font-weight:700;font-size:20px;overflow-wrap:anywhere}#clock{font-size:clamp(54px,11vw,116px);font-variant-numeric:tabular-nums}
 #set{display:flex;gap:6px;list-style:none;margin:0;padding:0}
 #set li{border:2px solid var(--ink);border-radius:8px;padding:6px 8px;font-size:14px;font-weight:600;background:var(--paper)}

@@ -74,7 +74,9 @@ function renderClock() {
   const left = T.getRemaining(t, Date.now());
   $('clock').textContent = T.formatTime(left);
   $('fill').style.transform = `scaleY(${1 - left / t.durationMs})`;
-  drawSand(T.getReveal(t, Date.now()));
+  const progress = T.getReveal(t, Date.now());
+  drawSand(progress);
+  setShine(progress);
   document.title = T.isRunning(t) ? `${T.formatTime(left)} ${NAMES[t.mode]}` : 'Pocadoro';
 }
 
@@ -103,6 +105,21 @@ function drawSand(progress) {
   pen.putImageData(sheet, 0, 0);
 }
 
+// Holo shine for Epic and Legendary cards; the styles are in style.css.
+// It sits under the sand, so it only glimmers where the photo has appeared.
+const holo = document.createElement('div');
+holo.className = 'holo-layer';
+holo.innerHTML = [[14, 12], [82, 18], [24, 78], [70, 62], [90, 86], [48, 30]]
+  .map(([x, y], i) => `<b style="left:${x}%;top:${y}%;animation-delay:${i * -0.45}s"></b>`).join('');
+const frame = document.createElement('div');
+frame.className = 'holo-frame';
+$('album').append(frame);
+
+function setShine(progress) {
+  $('album').style.setProperty('--shine', progress.toFixed(3));
+  $('album').classList.toggle('full', progress === 1);
+}
+
 // The card behind the timer. Null if nothing is equipped, or if that card's
 // photo is no longer in the deck.
 let coverId = null;
@@ -112,7 +129,8 @@ function renderCover() {
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';
-  if (card) $('cover').append(sand);
+  if (card) $('cover').append(holo, sand);
+  $('album').dataset.tier = card?.tier.id ?? '';
 }
 
 function render() {
