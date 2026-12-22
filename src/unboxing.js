@@ -125,7 +125,7 @@ export function unbox({ title, type, cards, isNew, audio }) {
       button.onclick = null;
       button.classList.add('up');
       sound(audio, card.tier.id);
-      if (rank(card) >= 2) {
+      if (rank(card) >= 1) {
         stage.dataset.burst = card.tier.id;
         stage.classList.remove('burst');
         void stage.offsetWidth; // restarts the animation

@@ -144,3 +144,7 @@ dialog::backdrop{background:#3d0a22cc}dialog h2{text-align:center;font-size:28px
 @keyframes pop{from{transform:translateY(24px) scale(.9);opacity:0}}
 @media(max-width:620px){.stage{grid-template-columns:minmax(0,1fr)}.album:not(.equipped){aspect-ratio:4/3}#clock{font-size:clamp(54px,20vw,96px)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}dialog{padding:16px}.face p span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Rare: a soft blue glow bursts out when you flip it in a pack */
+.burst[data-burst=rare] .flash{background:radial-gradient(#fff 30%,#b5e6ff 42%,#5cc0ffb0 55%,#5cc0ff00 70%);-webkit-mask:none;mask:none;animation:rareglow 2.2s ease-out both}
+@keyframes rareglow{0%{transform:scale(.3);opacity:0}25%{transform:scale(.8);opacity:1}100%{transform:scale(.76);opacity:.85}}

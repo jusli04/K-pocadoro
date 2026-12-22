@@ -17,6 +17,7 @@ export const VERSIONS = [
   { id: 'selfie', label: 'Selfie', tier: 'rare', words: ['selfie', 'instagram', 'insta', 'ig', 'holo'] },
   { id: 'pet', label: 'Plushie', tier: 'rare', words: ['pet', 'plushie', 'plush'] },
   { id: 'winter', label: 'Winter', tier: 'epic', months: [12, 1, 2], words: ['winter', 'christmas', 'xmas', 'holiday'] },
+  { id: 'concept', label: 'Concept', tier: 'rare', words: ['concept', 'rare'] },
   { id: 'summer', label: 'Summer', tier: 'epic', months: [6, 7, 8], words: ['summer', 'beach'] },
   { id: 'fansign', label: 'Fansign', tier: 'legendary', words: ['fansign', 'signed'] },
 ];
