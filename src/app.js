@@ -4,6 +4,7 @@ import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { cardFace, esc, picture } from './portrait.js';
+import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { load, save } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,8 +74,33 @@ function renderClock() {
   const left = T.getRemaining(t, Date.now());
   $('clock').textContent = T.formatTime(left);
   $('fill').style.transform = `scaleY(${1 - left / t.durationMs})`;
-  $('cover').style.clipPath = `inset(${(1 - T.getReveal(t, Date.now())) * 100}% 0 0 0)`;
+  drawSand(T.getReveal(t, Date.now()));
   document.title = T.isRunning(t) ? `${T.formatTime(left)} ${NAMES[t.mode]}` : 'Pocadoro';
+}
+
+// A blank sheet over the card. drawSand() makes its grains see-through one by one.
+const SHEET = [255, 246, 250]; // same colour as --paper in style.css
+const sand = document.createElement('canvas');
+sand.width = 250;
+sand.height = 300;
+sand.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+const pen = sand.getContext('2d');
+const sheet = pen.createImageData(sand.width, sand.height);
+for (let i = 0; i < sheet.data.length; i++) sheet.data[i] = SHEET[i % 4];
+let sandTimes;
+let sandSeed;
+
+function drawSand(progress) {
+  if (!coverId) return;
+  const seed = `${coverId}:${state.finished}`; // a new pattern every session
+  if (seed !== sandSeed) {
+    sandTimes = makeSand(sand.width, sand.height, seededRandom(seed));
+    sandSeed = seed;
+  }
+  sandTimes.forEach((time, i) => {
+    sheet.data[i * 4 + 3] = 255 * (1 - grainOpacity(time, progress));
+  });
+  pen.putImageData(sheet, 0, 0);
 }
 
 // The card behind the timer. Null if nothing is equipped, or if that card's
@@ -86,6 +112,7 @@ function renderCover() {
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';
+  if (card) $('cover').append(sand);
 }
 
 function render() {
@@ -254,5 +281,5 @@ $('odds').innerHTML = TIERS.map((t) => {
 }).join('');
 render();
 tick();
-setInterval(tick, 250);
+setInterval(tick, 100);
 document.addEventListener('visibilitychange', tick);
