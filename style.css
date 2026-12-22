@@ -1,16 +1,17 @@
-:root{color-scheme:light;--pink:#ff9cc8;--cherry:#c4124a;--ink:#3d0a22;--butter:#ffe45c;--paper:#fff6fa}
+:root{color-scheme:light;--pink:#ff9cc8;--cherry:#c4124a;--ink:#3d0a22;--butter:#ffe45c;--paper:#fff6fa;--on-bg:#3d0a22;--on-cherry:#fff;--on-butter:#3d0a22}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--pink);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--pink);color:var(--on-bg);transition:background-color .6s;font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
 h1,h2,#clock{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
 h1{font-size:34px}h2{font-size:32px}h3{margin:24px 0 10px;font-size:19px}p{margin:0}
 header,section{padding-inline:max(5vw,16px)}
 header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding-block:20px}
 button,select,input{font:600 16px Outfit,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:12px;min-height:46px;padding:8px 16px}
 button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.main{background:var(--cherry);color:#fff}.row{display:flex;gap:10px}.row .main{flex:1}
+:focus-visible{outline:3px solid var(--on-bg);outline-offset:3px}
+.shelf :focus-visible{outline-color:var(--on-cherry)}.fansign :focus-visible{outline-color:var(--on-butter)}
+.main{background:var(--cherry);color:var(--on-cherry)}.row{display:flex;gap:10px}.row .main{flex:1}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1100px;margin:auto;padding-bottom:44px}
-.album{position:relative;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);display:grid;place-content:center;padding:16px}
+.album{color:var(--ink);position:relative;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);display:grid;place-content:center;padding:16px}
 .readout{position:relative;display:grid;justify-items:center;text-align:center;gap:14px}
 #fill{position:absolute;inset:0;background:var(--butter);transform:scaleY(0);transform-origin:bottom;transition:transform .3s linear}
 #cover{position:absolute;inset:0;transition:clip-path .3s linear}
@@ -18,6 +19,10 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 .album.equipped{aspect-ratio:auto;display:block;padding:0}.equipped #cover{position:relative;aspect-ratio:5/6}.equipped #fill{display:none}
 .equipped .readout{background:var(--paper);border-top:3px solid var(--ink);padding:10px 12px 12px;gap:6px}
 .equipped #clock{font-size:clamp(44px,8vw,72px)}.equipped #set li{padding:2px 8px}
+#swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#swatches label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 6px 0 0}
+#swatches input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--cherry)}
+#swatches button{width:40px;min-height:40px;padding:0;border-radius:50%;border-color:var(--on-bg)}
+#swatches [aria-pressed=true]{box-shadow:0 0 0 3px var(--pink),0 0 0 6px var(--on-bg)}
 /* Holo timer. --shine goes from 0 to 1 as the session runs; .full is added at zero. */
 .holo-layer,.holo-frame{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 [data-tier=epic] .holo-layer,[data-tier=legendary] .holo-layer,[data-tier=legendary] .holo-frame{display:block}
@@ -38,16 +43,16 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 #mode{font-weight:700;font-size:20px;overflow-wrap:anywhere}#clock{font-size:clamp(54px,11vw,116px);font-variant-numeric:tabular-nums}
 #set{display:flex;gap:6px;list-style:none;margin:0;padding:0}
 #set li{border:2px solid var(--ink);border-radius:8px;padding:6px 8px;font-size:14px;font-weight:600;background:var(--paper)}
-#set .on{background:var(--cherry);color:#fff}
+#set .on{background:var(--cherry);color:var(--on-cherry)}
 .controls{display:grid;gap:8px}.controls label{font-weight:700;margin-top:6px}.controls select{width:100%}
 #status:empty{display:none}#add{display:flex;gap:8px}#add input{flex:1}
-.pack{background:var(--butter);margin-top:10px;min-height:58px;font-size:18px}
-.fansign{background:var(--butter);padding-block:36px}.fansign>*{max-width:1100px;margin-inline:auto}
+.pack{background:var(--butter);color:var(--on-butter);margin-top:10px;min-height:58px;font-size:18px}
+.fansign{background:var(--butter);color:var(--on-butter);padding-block:36px}.fansign>*{max-width:1100px;margin-inline:auto}
 #raffles{list-style:none;padding:0;margin-block:16px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
-#raffles li{display:grid;gap:6px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+#raffles li{color:var(--ink);display:grid;gap:6px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:14px;overflow-wrap:anywhere}
 #raffles b{font-size:19px}#result{font-weight:700}#result:not(:empty){margin-top:14px}
 #pull.single{grid-template-columns:minmax(0,190px);justify-content:center}
-.shelf{background:var(--cherry);color:#fff;padding-block:40px}.shelf>*{max-width:1100px;margin-inline:auto}
+.shelf{background:var(--cherry);color:var(--on-cherry);padding-block:40px}.shelf>*{max-width:1100px;margin-inline:auto}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #count{margin-right:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
@@ -57,8 +62,8 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 .card:hover .equip,.equip:focus-visible{opacity:1;pointer-events:auto}
 .card:hover:has(.equip) .face{filter:brightness(.75)}
 .card strong{position:absolute;top:8px;left:8px;background:var(--ink);color:#fff;font-size:13px;padding:2px 8px;border-radius:9px}
-.empty{border:2px dashed #ffb9cf;border-radius:10px;display:grid;place-content:center;text-align:center;font-size:14px}
-.card em{position:absolute;top:8px;right:8px;background:var(--butter);color:var(--ink);font:700 14px Outfit,sans-serif;padding:2px 8px;border-radius:9px}
+.empty{border:2px dashed;border-radius:10px;display:grid;place-content:center;text-align:center;font-size:14px}
+.card em{position:absolute;top:8px;right:8px;background:var(--butter);color:var(--on-butter);font:700 14px Outfit,sans-serif;padding:2px 8px;border-radius:9px}
 .face{position:relative;display:block;height:100%;overflow:hidden;border-radius:10px;border:4px solid #fff;background:#fff;color:var(--ink);text-align:left}
 .face svg,.face img{object-fit:cover;display:block;width:100%;height:100%}
 .face p{position:absolute;z-index:1;inset:auto 0 0;background:#fff;padding:4px 6px;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;line-height:1.3}
@@ -68,19 +73,63 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 #odds li{background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px;border:4px solid #fff}#odds b{display:block;font-size:16px}
 #odds .rare{border-color:#8fd8ff}#odds .epic{border-color:#c79bff}#odds .legendary{border-color:var(--butter)}#odds li::after{content:none}
 .face i{position:absolute;left:0;right:0;bottom:23%;text-align:center;font:700 34px Caveat,cursive;color:#111;transform:rotate(-9deg);z-index:1}
-.weekly{background:var(--paper);padding-block:40px 56px}.weekly>*{max-width:1100px;margin-inline:auto}
+.weekly{background:var(--paper);color:var(--ink);padding-block:40px 56px}.weekly>*{max-width:1100px;margin-inline:auto}
 #week{list-style:none;padding:0;margin-top:18px}
 #week li{display:grid;grid-template-columns:minmax(70px,140px) 1fr 76px;gap:12px;align-items:center;padding:6px 0}
-#week span{overflow-wrap:anywhere}#week li>div{background:#ffd9e8;border-radius:6px;overflow:hidden}#week div div{height:22px;background:var(--cherry)}#week b{text-align:right}
-dialog{border:3px solid var(--ink);border-radius:18px;background:var(--pink);color:var(--ink);padding:24px;width:min(640px,calc(100vw - 24px))}
+#week span{overflow-wrap:anywhere}#week li>div{background:color-mix(in oklab,var(--cherry) 22%,var(--paper));border-radius:6px;overflow:hidden}#week div div{height:22px;background:var(--cherry)}#week b{text-align:right}
+dialog{border:3px solid var(--ink);border-radius:18px;background:var(--pink);color:var(--on-bg);padding:24px;width:min(640px,calc(100vw - 24px))}
 dialog::backdrop{background:#3d0a22cc}dialog h2{text-align:center;font-size:28px}
 #pull{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
-.flip{background:none;border:0;padding:0;perspective:800px;border-radius:10px}
+.flip{color:inherit;background:none;border:0;padding:0;perspective:800px;border-radius:10px}
 .inner{display:block;position:relative;aspect-ratio:11/17;transform-style:preserve-3d;transition:transform .6s}
 .up .inner{transform:rotateY(180deg)}
 .front,.back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .front{transform:rotateY(180deg)}
-.back{display:grid;place-content:center;background:var(--cherry);color:var(--butter);border:4px solid #fff;border-radius:10px;font:400 22px "Dela Gothic One",sans-serif}
+.back{display:grid;place-content:center;background:var(--cherry);color:var(--on-cherry);border:4px solid #fff;border-radius:10px;font:400 22px "Dela Gothic One",sans-serif}
 .flip small{visibility:hidden;font-size:14px;line-height:2}.up small{visibility:visible}
+/* Pack opening (src/unboxing.js) */
+[hidden]{display:none!important}
+#reveal{overflow-x:clip}
+#stage{position:relative;height:400px;margin-top:14px;display:grid;place-items:center;overflow:clip;overflow-clip-margin:20px}
+#hint{text-align:center;font-weight:700;min-height:1.5em;margin:10px 0 14px}
+#hint+#pull{margin-top:0}
+.stack,.booster{position:absolute;width:224px;aspect-ratio:200/290;left:50%;top:50%;margin:-162px 0 0 -112px}
+.booster{padding:0;border:0;border-radius:0;background:none;min-height:0;touch-action:none;cursor:grab;z-index:5;animation:bob 2.6s ease-in-out infinite}
+.booster:active{cursor:grabbing}
+@keyframes bob{50%{transform:translateY(-7px) rotate(-1.2deg)}}
+.booster .body,.strip,.strip>span{position:absolute;inset:0}
+.foil{position:absolute;inset:0;overflow:hidden;background:var(--cherry);color:var(--on-cherry);border-radius:4px;font-family:Outfit,sans-serif}
+.album-foil .foil{background:var(--butter);color:var(--on-butter)}
+.foil svg{position:absolute;inset:0;width:100%;height:100%}.rays{fill:#fff;opacity:.16}.band{fill:var(--cherry)}.album-foil .band{fill:var(--butter)}
+.foil strong{position:absolute;left:0;right:0;top:19%;font:400 31px/1 "Dela Gothic One",sans-serif}
+.foil small{position:absolute;left:0;right:0;bottom:8%;font-size:14px;font-weight:700}
+.foil::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,#fff5 9%,#fff0 22%,#fff0 62%,#fff4 80%,#0000 88%,#0004)}
+.crimp{position:absolute;left:0;right:0;top:0;height:9%;z-index:1;background:repeating-linear-gradient(90deg,#0002 0 3px,#fff4 3px 6px)}.crimp.low{top:auto;bottom:0;height:5%}
+.glint{position:absolute;top:-10%;bottom:-10%;left:-60%;width:40%;background:linear-gradient(90deg,#fff0,#ffffffa0,#fff0);animation:glint 2.6s ease-in infinite}
+@keyframes glint{0%,35%{transform:skewX(-18deg)}100%{transform:skewX(-18deg) translateX(560%)}}
+.stack .flip{position:absolute;inset:8% 6% 3%;width:88%;display:block;transform:translate(calc(var(--i)*5px),calc(var(--i)*5px));transition:transform .45s ease-in,opacity .45s}
+.stack .inner{height:100%;aspect-ratio:auto}.stack .front{overflow:hidden;border-radius:10px}
+.stack .back{overflow:hidden;font-size:30px}
+.flip::before{content:"";position:absolute;inset:-12px;border-radius:22px;opacity:0;transition:opacity .3s}
+.dealt .flip[data-tier=rare]:not([inert])::before{opacity:.6;background:#8fd8ff}
+.dealt .flip[data-tier=epic]:not([inert])::before{background:#c79bff;animation:pulse 1s ease-in-out infinite}
+.dealt .flip[data-tier=legendary]:not([inert])::before{background:linear-gradient(120deg,#ffe45c,#ff8be9,#a98bff,#7df9ff);animation:pulse .7s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+.stack .gone{transform:translateX(-190%) rotate(-24deg);opacity:0}
+.sealed .stack{visibility:hidden}
+.opening .stack{visibility:visible;animation:rise 1.15s cubic-bezier(.3,.9,.4,1) both}
+@keyframes rise{0%,18%{transform:none}55%{transform:translateY(-24%)}100%{transform:none}}
+.opening .booster{animation:none}
+.opening .body{animation:drop 1.15s ease-in both}@keyframes drop{0%,48%{transform:none;opacity:1}100%{transform:translateY(135%) rotate(5deg);opacity:0}}
+.opening .torn{animation:fly .6s ease-out both}@keyframes fly{to{transform:translate(70%,-60%) rotate(75deg);opacity:0}}
+.opening .held{display:none}
+.flash{position:absolute;width:560px;height:560px;left:50%;top:50%;margin:-280px 0 0 -280px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(#fff,#ffffff80 28%,#fff0 66%)}
+.opening .flash{animation:flash .8s ease-out .1s}
+@keyframes flash{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:scale(1.25);opacity:0}}
+.burst .flash{background:repeating-conic-gradient(#fff0 0 9deg,#c79bff 12deg 15deg,#fff0 18deg 24deg);-webkit-mask:radial-gradient(#000 20%,#0000 68%);mask:radial-gradient(#000 20%,#0000 68%);animation:rays 2.4s ease-out both}
+.burst[data-burst=legendary] .flash{background:repeating-conic-gradient(#fff0 0 5deg,#ffe45c 8deg 12deg,#fff0 15deg 20deg,#ff8be9 23deg 27deg,#fff0 30deg);animation-duration:3.4s}
+@keyframes rays{0%{transform:scale(.3);opacity:0}15%{opacity:1}70%{opacity:.9}100%{transform:scale(1.15) rotate(40deg);opacity:.35}}
+.got{animation:pop .4s ease-out both;text-align:center}.got small{display:block;font-size:14px;font-weight:600;line-height:2}
+@keyframes pop{from{transform:translateY(24px) scale(.9);opacity:0}}
 @media(max-width:620px){.stage{grid-template-columns:minmax(0,1fr)}.album:not(.equipped){aspect-ratio:4/3}#clock{font-size:clamp(54px,20vw,96px)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}dialog{padding:16px}.face p span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

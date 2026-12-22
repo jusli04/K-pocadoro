@@ -3,8 +3,10 @@ import * as T from './timer.js';
 import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
+import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
+import { extractColors, buildTheme } from './palette.js';
 import { load, save } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -81,14 +83,17 @@ function renderClock() {
 }
 
 // A blank sheet over the card. drawSand() makes its grains see-through one by one.
-const SHEET = [255, 246, 250]; // same colour as --paper in style.css
+const SHEET = [255, 246, 250]; // the default --paper in style.css
 const sand = document.createElement('canvas');
 sand.width = 250;
 sand.height = 300;
 sand.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
 const pen = sand.getContext('2d');
 const sheet = pen.createImageData(sand.width, sand.height);
-for (let i = 0; i < sheet.data.length; i++) sheet.data[i] = SHEET[i % 4];
+function colorSheet(rgb) {
+  for (let i = 0; i < sheet.data.length; i++) if (i % 4 < 3) sheet.data[i] = rgb[i % 4];
+}
+colorSheet(SHEET);
 let sandTimes;
 let sandSeed;
 
@@ -104,6 +109,64 @@ function drawSand(progress) {
   });
   pen.putImageData(sheet, 0, 0);
 }
+
+// Page colours taken from the equipped card. The maths is in palette.js.
+const VARS = { bg: '--pink', accent: '--cherry', pop: '--butter', ink: '--ink', paper: '--paper', onBg: '--on-bg', onAccent: '--on-cherry', onPop: '--on-butter' };
+let cardColors = [];
+const swatches = document.createElement('div');
+swatches.id = 'swatches';
+$('open').before(swatches);
+
+async function readColors(card) {
+  const img = new Image();
+  img.src = card.url ?? `data:image/svg+xml,${encodeURIComponent(
+    picture(card).trim().replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="110" height="160"'))}`;
+  await img.decode();
+  // A tiny copy is enough to find the colours, and keeps this fast.
+  const small = document.createElement('canvas');
+  small.width = 48;
+  small.height = 64;
+  const ctx = small.getContext('2d');
+  ctx.drawImage(img, 0, 0, small.width, small.height);
+  return extractColors(ctx.getImageData(0, 0, small.width, small.height).data);
+}
+
+async function loadColors(card) {
+  cardColors = [];
+  try {
+    const colors = card ? await readColors(card) : [];
+    if ((card?.id ?? null) !== coverId) return; // another card was equipped meanwhile
+    cardColors = colors;
+  } catch { /* unreadable picture: keep the default colours */ }
+  applyTheme();
+}
+
+function applyTheme() {
+  const on = state.matchColors !== false && cardColors.length > 0;
+  const chosen = state.mainColor?.[coverId] ?? 0;
+  const theme = on ? buildTheme(cardColors, chosen) : null;
+  for (const [job, name] of Object.entries(VARS)) {
+    if (theme) document.documentElement.style.setProperty(name, `rgb(${theme[job].join(' ')})`);
+    else document.documentElement.style.removeProperty(name);
+  }
+  colorSheet(theme?.paper ?? SHEET);
+  swatches.innerHTML = cardColors.length ? `<label><input type="checkbox" id="match" ${on ? 'checked' : ''}> Match card colors</label>
+    ${on ? cardColors.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="${i === chosen}" aria-label="Use color ${i + 1} as the background" style="background:rgb(${c.rgb.join(' ')})"></button>`).join('') : ''}` : '';
+  renderClock();
+}
+
+swatches.onchange = (e) => {
+  update({ matchColors: e.target.checked });
+  applyTheme();
+  $('match').focus();
+};
+swatches.onclick = (e) => {
+  const { i } = e.target.dataset;
+  if (i === undefined) return;
+  update({ mainColor: { ...state.mainColor, [coverId]: Number(i) } });
+  applyTheme();
+  swatches.querySelector(`[data-i="${i}"]`).focus();
+};
 
 // Holo shine for Epic and Legendary cards; the styles are in style.css.
 // It sits under the sand, so it only glimmers where the photo has appeared.
@@ -131,6 +194,7 @@ function renderCover() {
   $('cover').innerHTML = card ? picture(card) : '';
   if (card) $('cover').append(holo, sand);
   $('album').dataset.tier = card?.tier.id ?? '';
+  loadColors(card);
 }
 
 function render() {
@@ -231,20 +295,9 @@ $('add').onsubmit = (e) => {
   });
 };
 
-function reveal(title, ids, before) {
-  $('pulltitle').textContent = title;
-  $('pull').classList.toggle('single', ids.length === 1);
-  $('pull').innerHTML = ids.map((id) =>
-    `<button class="flip" aria-label="Reveal card"><span class="inner"><span class="back">poca</span>
-     <span class="front">${cardFace(getCard(id))}</span></span><small>${getCard(id).tier.label}, ${before[id] ? 'duplicate' : 'new'}</small></button>`).join('');
-  $('pull').querySelectorAll('.flip').forEach((b, i) => {
-    b.onclick = () => {
-      const c = getCard(ids[i]);
-      b.classList.add('up');
-      b.setAttribute('aria-label', `${c.member.name}, ${c.version.label}, ${c.tier.label}`);
-    };
-  });
-  $('reveal').showModal();
+function reveal(title, type, ids, before) {
+  try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
+  unbox({ title, type, cards: ids.map(getCard), isNew: (c) => !before[c.id], audio });
 }
 
 $('open').onclick = () => {
@@ -254,7 +307,7 @@ $('open').onclick = () => {
   const before = state.collection;
   // Save the pull before the animation, so closing the tab can't lose cards.
   update({ packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary) });
-  reveal('Tap to reveal', ids, before);
+  reveal(type === 'album' ? 'New album' : 'New pack', type, ids, before);
 };
 
 function runRaffle(hobby) {
@@ -267,7 +320,7 @@ function runRaffle(hobby) {
   const id = drawFansign(ALL_CARDS, month());
   $('result').textContent = `You won the ${hobby} fansign!`;
   update({ raffle, collection: addCards(before, [id]) });
-  reveal('You won the fansign!', [id], before);
+  reveal('You won the fansign!', null, [id], before);
 }
 
 // One listener for the whole binder, because its cards are redrawn often.
@@ -281,7 +334,6 @@ $('binder').onclick = (e) => {
 };
 
 $('preview').onclick = () => { preview = !preview; render(); };
-$('all').onclick = () => $('pull').querySelectorAll('.flip').forEach((b) => b.click());
 $('close').onclick = () => $('reveal').close();
 
 function tick() {
