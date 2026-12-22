@@ -10,9 +10,14 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .main{background:var(--cherry);color:#fff}.row{display:flex;gap:10px}.row .main{flex:1}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1100px;margin:auto;padding-bottom:44px}
-.album{position:relative;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);display:grid;place-content:center;text-align:center;justify-items:center;gap:14px;padding:16px}
-.album>*{position:relative}
+.album{position:relative;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);display:grid;place-content:center;padding:16px}
+.readout{position:relative;display:grid;justify-items:center;text-align:center;gap:14px}
 #fill{position:absolute;inset:0;background:var(--butter);transform:scaleY(0);transform-origin:bottom;transition:transform .3s linear}
+#cover{position:absolute;inset:0;transition:clip-path .3s linear}
+#cover svg,#cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.album.equipped{aspect-ratio:auto;display:block;padding:0}.equipped #cover{position:relative;aspect-ratio:5/6}.equipped #fill{display:none}
+.equipped .readout{background:var(--paper);border-top:3px solid var(--ink);padding:10px 12px 12px;gap:6px}
+.equipped #clock{font-size:clamp(44px,8vw,72px)}.equipped #set li{padding:2px 8px}
 #mode{font-weight:700;font-size:20px;overflow-wrap:anywhere}#clock{font-size:clamp(54px,11vw,116px);font-variant-numeric:tabular-nums}
 #set{display:flex;gap:6px;list-style:none;margin:0;padding:0}
 #set li{border:2px solid var(--ink);border-radius:8px;padding:6px 8px;font-size:14px;font-weight:600;background:var(--paper)}
@@ -20,11 +25,21 @@ button{cursor:pointer}button:disabled,select:disabled{opacity:.6;cursor:default}
 .controls{display:grid;gap:8px}.controls label{font-weight:700;margin-top:6px}.controls select{width:100%}
 #status:empty{display:none}#add{display:flex;gap:8px}#add input{flex:1}
 .pack{background:var(--butter);margin-top:10px;min-height:58px;font-size:18px}
+.fansign{background:var(--butter);padding-block:36px}.fansign>*{max-width:1100px;margin-inline:auto}
+#raffles{list-style:none;padding:0;margin-block:16px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+#raffles li{display:grid;gap:6px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+#raffles b{font-size:19px}#result{font-weight:700}#result:not(:empty){margin-top:14px}
+#pull.single{grid-template-columns:minmax(0,190px);justify-content:center}
 .shelf{background:var(--cherry);color:#fff;padding-block:40px}.shelf>*{max-width:1100px;margin-inline:auto}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #count{margin-right:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
 .card{position:relative;aspect-ratio:11/17}
+.equip{position:absolute;left:10px;right:10px;top:50%;translate:0 -50%;padding:8px 4px;opacity:0;pointer-events:none;z-index:2}
+.card:has(.equip){cursor:pointer}
+.card:hover .equip,.equip:focus-visible{opacity:1;pointer-events:auto}
+.card:hover:has(.equip) .face{filter:brightness(.75)}
+.card strong{position:absolute;top:8px;left:8px;background:var(--ink);color:#fff;font-size:13px;padding:2px 8px;border-radius:9px}
 .empty{border:2px dashed #ffb9cf;border-radius:10px;display:grid;place-content:center;text-align:center;font-size:14px}
 .card em{position:absolute;top:8px;right:8px;background:var(--butter);color:var(--ink);font:700 14px Outfit,sans-serif;padding:2px 8px;border-radius:9px}
 .face{position:relative;display:block;height:100%;overflow:hidden;border-radius:10px;border:4px solid #fff;background:#fff;color:var(--ink);text-align:left}
@@ -50,5 +65,5 @@ dialog::backdrop{background:#3d0a22cc}dialog h2{text-align:center;font-size:28px
 .front{transform:rotateY(180deg)}
 .back{display:grid;place-content:center;background:var(--cherry);color:var(--butter);border:4px solid #fff;border-radius:10px;font:400 22px "Dela Gothic One",sans-serif}
 .flip small{visibility:hidden;font-size:14px;line-height:2}.up small{visibility:visible}
-@media(max-width:620px){.stage{grid-template-columns:minmax(0,1fr)}.album{aspect-ratio:4/3}#clock{font-size:clamp(54px,20vw,96px)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}dialog{padding:16px}.face p span{font-size:13px}}
+@media(max-width:620px){.stage{grid-template-columns:minmax(0,1fr)}.album:not(.equipped){aspect-ratio:4/3}#clock{font-size:clamp(54px,20vw,96px)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}dialog{padding:16px}.face p span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

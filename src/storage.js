@@ -8,6 +8,7 @@ export const DEFAULT_STATE = {
   pity: 0, // packs opened in a row without a Legendary
   raffle: { entries: {}, losses: {} }, // fansign raffles, per hobby
   collection: {},
+  equipped: null, // id of the card shown behind the timer
   sessions: [], // { hobby, minutes, at }
   hobbies: ['Study', 'Coding', 'Drawing'],
   hobby: 'Study',

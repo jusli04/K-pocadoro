@@ -3,7 +3,7 @@ import * as T from './timer.js';
 import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
-import { cardFace, esc } from './portrait.js';
+import { cardFace, esc, picture } from './portrait.js';
 import { load, save } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -61,18 +61,38 @@ function finish() {
   });
 }
 
+function equipButton(card) {
+  const on = state.equipped === card.id;
+  const label = `${on ? 'Unequip' : 'Equip'} ${card.member.name} ${card.version.label}`;
+  return `${on ? '<strong>On timer</strong>' : ''}
+    <button class="equip" data-id="${esc(card.id)}" aria-label="${esc(label)}">${on ? 'Unequip' : 'Equip'}</button>`;
+}
+
 function renderClock() {
   const t = state.timer;
   const left = T.getRemaining(t, Date.now());
   $('clock').textContent = T.formatTime(left);
   $('fill').style.transform = `scaleY(${1 - left / t.durationMs})`;
+  $('cover').style.clipPath = `inset(${(1 - T.getReveal(t, Date.now())) * 100}% 0 0 0)`;
   document.title = T.isRunning(t) ? `${T.formatTime(left)} ${NAMES[t.mode]}` : 'Pocadoro';
+}
+
+// The card behind the timer. Null if nothing is equipped, or if that card's
+// photo is no longer in the deck.
+let coverId = null;
+function renderCover() {
+  const card = state.collection[state.equipped] ? getCard(state.equipped) : null;
+  $('album').classList.toggle('equipped', Boolean(card));
+  if ((card?.id ?? null) === coverId) return; // don't reload the same picture
+  coverId = card?.id ?? null;
+  $('cover').innerHTML = card ? picture(card) : '';
 }
 
 function render() {
   const t = state.timer;
   const running = T.isRunning(t);
   const started = running || t.remainingMs < t.durationMs;
+  renderCover();
   renderClock();
   $('mode').textContent = t.mode === 'focus' ? state.hobby : NAMES[t.mode];
   $('go').textContent = running ? 'Pause' : started ? 'Resume' : 'Start';
@@ -99,7 +119,7 @@ function render() {
   $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
     `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
       const n = state.collection[c.id];
-      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}</div>`
+      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n ? equipButton(c) : ''}</div>`
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
     }).join('')}</div>`).join('');
 
@@ -204,6 +224,16 @@ function runRaffle(hobby) {
   update({ raffle, collection: addCards(before, [id]) });
   reveal('You won the fansign!', [id], before);
 }
+
+// One listener for the whole binder, because its cards are redrawn often.
+$('binder').onclick = (e) => {
+  const button = e.target.closest('.equip');
+  if (!button) return;
+  const { id } = button.dataset;
+  update({ equipped: state.equipped === id ? null : id });
+  // Redrawing replaced the button, so give keyboard users their place back.
+  [...$('binder').querySelectorAll('.equip')].find((b) => b.dataset.id === id)?.focus({ preventScroll: true });
+};
 
 $('preview').onclick = () => { preview = !preview; render(); };
 $('all').onclick = () => $('pull').querySelectorAll('.flip').forEach((b) => b.click());

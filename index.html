@@ -9,8 +9,8 @@
 <header><h1>Pocadoro</h1><p>Focus, earn a pack, fill your binder.</p></header>
 <main>
 <section class="stage">
-  <div class="album"><div id="fill"></div>
-    <p id="mode">Study</p><div id="clock" role="timer">25:00</div><ol id="set"></ol></div>
+  <div class="album" id="album"><div id="fill"></div><div id="cover"></div>
+    <div class="readout"><p id="mode">Study</p><div id="clock" role="timer">25:00</div><ol id="set"></ol></div></div>
   <div class="controls">
     <div class="row"><button id="go" class="main">Start</button><button id="reset">Reset</button></div>
     <p id="status" role="status"></p>
@@ -22,10 +22,11 @@
     <p id="pity"></p>
   </div>
 </section>
+<section class="fansign"><h2>Fansign raffles</h2><p>Each session of 25 minutes or more earns 1 entry for that hobby.</p><ul id="raffles"></ul><p id="result" role="status"></p></section>
 <section class="shelf"><div class="head"><h2>Binder</h2><p id="count"></p><select id="filter" aria-label="Card version"><option value="all">All versions</option></select><button id="preview">Preview all</button></div><ul id="odds"></ul><div id="binder"></div></section>
 <section class="weekly"><h2>Last 7 days</h2><ul id="week"></ul></section>
 </main>
-<dialog id="reveal" aria-label="Your pull"><h2>Tap to reveal</h2><div id="pull"></div>
+<dialog id="reveal" aria-label="Your pull"><h2 id="pulltitle">Tap to reveal</h2><div id="pull"></div>
 <div class="row"><button id="all">Reveal all</button><button id="close" class="main">Add to binder</button></div></dialog>
 <script type="module" src="src/app.js"></script>
 </body></html>

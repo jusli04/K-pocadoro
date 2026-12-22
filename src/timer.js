@@ -16,6 +16,11 @@ export const isRunning = (t) => t.endsAt !== null;
 export const getRemaining = (t, now) =>
   isRunning(t) ? Math.max(0, t.endsAt - now) : t.remainingMs;
 
+// How much of the equipped card to show, from 0 (blank) to 1 (all of it).
+// Breaks return 1, so the finished card stays up as your reward.
+export const getReveal = (t, now) =>
+  t.mode === 'focus' ? 1 - getRemaining(t, now) / t.durationMs : 1;
+
 export const start = (t, now) =>
   isRunning(t) ? t : { ...t, endsAt: now + t.remainingMs };
 

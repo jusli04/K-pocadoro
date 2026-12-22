@@ -64,7 +64,7 @@ export const portrait = (m, version, theme = THEMES[version] ?? {}) => `
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const picture = ({ member, version, url }) => (url
+export const picture = ({ member, version, url }) => (url
   ? `<img src="${esc(url)}" alt="" loading="lazy">`
   : portrait(member, version.id));
 
