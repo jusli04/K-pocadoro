@@ -185,6 +185,15 @@ const frame = document.createElement('div');
 frame.className = 'holo-frame';
 $('album').append(frame);
 
+// Click the clock to slide a sheet up over the photo, and again to drop it.
+const veil = document.createElement('div');
+veil.className = 'veil';
+$('cover').after(veil);
+const coverButton = document.createElement('button');
+coverButton.id = 'coverbutton';
+coverButton.onclick = () => update({ covered: !state.covered });
+$('album').append(coverButton);
+
 function setShine(progress) {
   $('album').style.setProperty('--shine', progress.toFixed(3));
   $('album').classList.toggle('full', progress === 1);
@@ -196,6 +205,9 @@ let coverId = null;
 function renderCover() {
   const card = state.collection[state.equipped] ? getCard(state.equipped) : null;
   $('album').classList.toggle('equipped', Boolean(card));
+  $('album').classList.toggle('covered', Boolean(card && state.covered));
+  coverButton.setAttribute('aria-label', state.covered ? 'Show the photocard' : 'Cover the photocard');
+  coverButton.title = coverButton.getAttribute('aria-label');
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';

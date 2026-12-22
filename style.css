@@ -148,3 +148,26 @@ dialog::backdrop{background:#3d0a22cc}dialog h2{text-align:center;font-size:28px
 /* Rare: a soft blue glow bursts out when you flip it in a pack */
 .burst[data-burst=rare] .flash{background:radial-gradient(#fff 30%,#b5e6ff 42%,#5cc0ffb0 55%,#5cc0ff00 70%);-webkit-mask:none;mask:none;animation:rareglow 2.2s ease-out both}
 @keyframes rareglow{0%{transform:scale(.3);opacity:0}25%{transform:scale(.8);opacity:1}100%{transform:scale(.76);opacity:.85}}
+
+/* Click the clock to cover the photo. 85% paper = 15% of the card shows. */
+.veil,#coverbutton{display:none}
+.equipped{container-type:inline-size;--spring:linear(0,.3 12%,.78 26%,1.03 38%,1.07 45%,1.03 54%,.985 65%,.99 74%,1.004 86%,1)}
+.equipped .veil{display:block;position:absolute;inset:0 0 -20%;transform:translateY(100%);transition:transform .75s var(--spring);
+  background:linear-gradient(to top,var(--paper) 40%,color-mix(in srgb,var(--paper) 85%,transparent) 55%)}
+.equipped #coverbutton{display:block;position:absolute;inset:120cqw 0 0;z-index:2;background:none;border:0;border-radius:0;padding:0}
+#coverbutton:focus-visible{outline-color:var(--ink);outline-offset:-8px}
+.equipped .readout{transition:transform .75s var(--spring),background-color .2s,border-color .2s}
+.equipped #clock,.equipped #mode,.equipped #set{transition:transform .75s var(--spring)}
+.covered .veil{transform:none}
+.covered #coverbutton{inset:0}
+.covered .readout{transform:translateY(-60cqw);background-color:transparent;border-color:transparent}
+.covered #clock{transform:scale(1.4)}.covered #mode{transform:translateY(-16px)}.covered #set{transform:translateY(18px)}
+.covered .holo-frame{opacity:calc(var(--shine)*.15)}
+
+/* Covered view: fade everything around the timer until you hover over it.
+   The controls stay bright while there's a message, like "You earned a pack". */
+header,.controls{transition:opacity .35s}
+body:has(.covered) header:not(:hover),
+body:has(.covered) .controls:not(:hover,:has(:focus-visible),:has(#status:not(:empty))),
+body:has(.covered) #companion:not(:hover,:focus-visible){opacity:.1}
+@media(hover:none){body:has(.covered) :is(header,.controls,#companion):not(:has(:focus-visible),:has(#status:not(:empty))){opacity:.45}}
