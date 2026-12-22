@@ -3,6 +3,7 @@ import * as T from './timer.js';
 import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
+import { getCompanion, phrase, formatMinutes } from './companion.js';
 import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
@@ -44,6 +45,12 @@ function chime() {
   });
 }
 
+// Saved with each session, so stats survive even if the photo is removed later.
+function equippedMember() {
+  const card = state.collection[state.equipped] ? getCard(state.equipped) : null;
+  return card ? { card: card.id, member: card.member.id, name: card.member.name } : {};
+}
+
 function finish() {
   const { mode, durationMs, endsAt } = state.timer;
   chime();
@@ -59,7 +66,7 @@ function finish() {
     finished,
     raffle: addEntry(state.raffle, state.hobby, minutes),
     packs: [...state.packs, pack],
-    sessions: minutes ? [...state.sessions, { hobby: state.hobby, minutes, at: endsAt }] : state.sessions,
+    sessions: minutes ? [...state.sessions, { hobby: state.hobby, minutes, at: endsAt, ...equippedMember() }] : state.sessions,
     timer: newTimer(pack === 'album' ? 'long' : 'short'),
   });
 }
@@ -197,11 +204,34 @@ function renderCover() {
   loadColors(card);
 }
 
+// The companion panel beside the timer. The stats come from companion.js.
+const companion = document.createElement('aside');
+companion.id = 'companion';
+companion.tabIndex = 0; // so keyboard users can bring it to full opacity too
+companion.setAttribute('aria-label', 'Your companion');
+document.querySelector('.stage').append(companion);
+
+function renderCompanion() {
+  const c = getCompanion(state.sessions);
+  if (!c) {
+    companion.innerHTML = '<h2>Companion</h2><p>Equip a card and finish a session of 15 minutes or more to meet yours.</p>';
+    return;
+  }
+  const card = getCard(c.card);
+  const { level } = c;
+  companion.innerHTML = `<h2>Companion: ${esc(c.name)}</h2>
+    <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>${level.name}</b>${formatMinutes(c.minutes)} together</p></div>
+    <div class="meter"><div style="width:${level.progress * 100}%"></div></div>
+    <p>${level.next ? `${formatMinutes(level.minutesLeft)} until ${level.next}` : 'Highest level reached'}</p>
+    <ul>${c.most.slice(0, 4).map((m) => `<li>${esc(phrase(m.hobby))} <b>${esc(m.name)}</b> <small>${formatMinutes(m.minutes)}</small></li>`).join('')}</ul>`;
+}
+
 function render() {
   const t = state.timer;
   const running = T.isRunning(t);
   const started = running || t.remainingMs < t.durationMs;
   renderCover();
+  renderCompanion();
   renderClock();
   $('mode').textContent = t.mode === 'focus' ? state.hobby : NAMES[t.mode];
   $('go').textContent = running ? 'Pause' : started ? 'Resume' : 'Start';
