@@ -5,6 +5,9 @@ import { join, parse } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERSIONS } from '../src/cards.js';
 
+// A file called frame.webp (or .png) is that member's Lv 10 frame, not a card.
+// Put it in the group's folder instead to share it with every member.
+const isFrame = (file) => parse(file).name.toLowerCase() === 'frame';
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 
 const folders = (dir) =>
@@ -23,7 +26,8 @@ export function buildDeck(root, urlBase = 'cards/local') {
   const skipped = [];
   for (const group of folders(root)) {
     for (const name of folders(join(root, group))) {
-      const files = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
+      const images = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
+      const files = images.filter((f) => !isFrame(f));
       if (!files.length) { skipped.push(`${group}/${name}`); continue; }
       const url = (f) => [urlBase, ...[group, name, f].map(encodeURIComponent)].join('/');
       const counts = {};
@@ -32,7 +36,11 @@ export function buildDeck(root, urlBase = 'cards/local') {
         const n = (counts[version] = (counts[version] ?? 0) + 1);
         return { id: n === 1 ? version : `${version}-${n}`, version, url: url(f) };
       });
-      members.push({ id: slug(`${group}-${name}`), name, group, photos });
+      const ownFrame = images.find(isFrame);
+      const groupFrame = readdirSync(join(root, group)).find((f) => IMAGE.test(f) && isFrame(f));
+      const frame = ownFrame ? url(ownFrame)
+        : groupFrame && [urlBase, group, groupFrame].map((p, i) => (i ? encodeURIComponent(p) : p)).join('/');
+      members.push({ id: slug(`${group}-${name}`), name, group, photos, ...(frame && { frame }) });
     }
   }
   return { members, skipped };

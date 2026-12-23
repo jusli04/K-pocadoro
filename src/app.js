@@ -4,6 +4,7 @@ import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { getCompanion, phrase, formatMinutes } from './companion.js';
+import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors } from './ascension.js';
 import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
@@ -208,6 +209,9 @@ function renderCover() {
   $('album').classList.toggle('covered', Boolean(card && state.covered));
   coverButton.setAttribute('aria-label', state.covered ? 'Show the photocard' : 'Cover the photocard');
   coverButton.title = coverButton.getAttribute('aria-label');
+  $('album').classList.toggle('ascended', Boolean(card && shownFrame(card)));
+  $('album').classList.toggle('art', Boolean(card && usesArt(card)));
+  pixelFrame.style.cssText = card ? frameStyle(card) : '';
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';
@@ -225,17 +229,100 @@ document.querySelector('.stage').append(companion);
 
 function renderCompanion() {
   const c = getCompanion(state.sessions);
-  if (!c) {
-    companion.innerHTML = '<h2>Companion</h2><p>Equip a card and finish a session of 15 minutes or more to meet yours.</p>';
-    return;
-  }
-  const card = getCard(c.card);
-  const { level } = c;
-  companion.innerHTML = `<h2>Companion: ${esc(c.name)}</h2>
-    <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>${level.name}</b>${formatMinutes(c.minutes)} together</p></div>
+  const equipped = state.collection[state.equipped] ? getCard(state.equipped) : null;
+  let html = '<h2>Companion</h2><p>Equip a card and finish a session of 15 minutes or more to meet yours.</p>';
+  if (c) {
+    const card = getCard(c.card);
+    const { level } = c;
+    html = `<h2>Companion: ${esc(c.name)}</h2>
+    <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>Lv ${level.number}, ${level.name}</b>${formatMinutes(c.minutes)} together</p></div>
     <div class="meter"><div style="width:${level.progress * 100}%"></div></div>
-    <p>${level.next ? `${formatMinutes(level.minutesLeft)} until ${level.next}` : 'Highest level reached'}</p>
+    <p>${level.next ? `${formatMinutes(level.minutesLeft)} until Lv ${level.number + 1}, ${level.next}` : 'Highest level reached'}</p>
     <ul>${c.most.slice(0, 4).map((m) => `<li>${esc(phrase(m.hobby))} <b>${esc(m.name)}</b> <small>${formatMinutes(m.minutes)}</small></li>`).join('')}</ul>`;
+  }
+  const status = equipped && ascensionStatus(equipped, state);
+  if (status) {
+    const name = `${esc(equipped.member.name)} ${equipped.version.label}`;
+    const shown = shownFrame(equipped);
+    html += `<div class="ascend">${status.needs === null ? `<b>${name} is fully ascended</b>` : `<b>${status.stage ? 'Final ascension' : 'Ascend'}: ${name}</b>
+      <p>${status.level >= status.needs ? `Lv ${status.needs} reached` : `Lv ${status.level} of ${status.needs} with ${esc(equipped.member.name)}`}</p>
+      <p>${status.copies >= COPIES_NEEDED ? `Spare copy ready (you have ${status.copies})` : 'Needs 1 spare copy of this card'}</p>
+      ${status.ready ? `<button id="ascend" class="main">Ascend: ${status.copies} copies to ${status.copies - 1}</button>` : ''}`}
+      ${status.stage ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
+        .map((label, i) => `<option value="${i}" ${i === shown ? 'selected' : ''}>${label}</option>`).join('')}</select>` : ''}</div>`;
+  }
+  companion.innerHTML = html;
+  companion.classList.toggle('ready', Boolean(status?.ready));
+}
+
+// The group's pixel frame around the timer, for ascended cards.
+const pixelFrame = document.createElement('div');
+pixelFrame.className = 'pixel-frame';
+$('album').append(pixelFrame);
+
+// Which frame a card shows: 0 none, 1 pixel, 2 final. Newest unless you chose.
+const shownFrame = (card) => {
+  const stage = Number(state.ascended?.[card.id] ?? 0);
+  return Math.min(stage, state.frameChoice?.[card.id] ?? stage);
+};
+const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
+const frameStyle = (card) => (usesArt(card)
+  ? `--art:url('${encodeURI(decodeURI(card.member.frame)).replace(/'/g, '%27')}')`
+  : `border-image-source:url('${frameArt(card.member.group, shownFrame(card) === 2)}')`);
+
+companion.onchange = (e) => {
+  if (e.target.id !== 'framepick') return;
+  update({ frameChoice: { ...state.frameChoice, [state.equipped]: Number(e.target.value) } });
+  $('framepick').focus();
+};
+
+companion.onclick = (e) => {
+  if (e.target.id !== 'ascend') return;
+  const card = getCard(state.equipped);
+  const changes = ascend(card, state); // saved first, so closing the tab loses nothing
+  const final = changes.ascended[card.id] === 2;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ceremony(card, final);
+  update({ ...changes, covered: false, frameChoice: { ...state.frameChoice, [card.id]: changes.ascended[card.id] } });
+  $('status').textContent = `${card.member.name} ${card.version.label} ${final ? 'reached the final ascension' : 'ascended'}!`;
+  chime();
+};
+
+// Pixels fly in from all over, settle around the edge, then become the frame.
+// For the final ascension, the old frame shatters into them first.
+function ceremony(card, final) {
+  const album = $('album');
+  const { offsetWidth: w, offsetHeight: h } = album;
+  const colors = [...frameColors(card.member.group), ...(final ? ['#fff3d6', '#ffc9dc', '#cfc6ff'] : [])];
+  const count = final ? 150 : 90;
+  const length = final ? 2100 : 1300;
+  album.classList.add('ascending');
+  const pixels = Array.from({ length: count }, (_, i) => {
+    let d = (i / count) * 2 * (w + h); // distance walked around the edge
+    let spot;
+    if (d < w) spot = [d, 0];
+    else if ((d -= w) < h) spot = [w - 16, d];
+    else if ((d -= h) < w) spot = [w - d, h - 16];
+    else spot = [0, h - (d - w)];
+    const pixel = document.createElement('i');
+    pixel.className = 'pixel';
+    pixel.style.background = colors[i % colors.length];
+    pixel.style.left = `${spot[0]}px`;
+    pixel.style.top = `${spot[1]}px`;
+    const from = `translate(${Math.random() * w - spot[0]}px,${Math.random() * h - spot[1]}px)`;
+    pixel.animate([
+      final ? { transform: 'none', opacity: 1 } : { transform: `${from} scale(0)`, opacity: 0 },
+      { transform: `${from} scale(1.5) rotate(${final ? 180 : 0}deg)`, opacity: 1, offset: final ? 0.45 : 0.3 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: length, delay: final ? 0 : i * 9, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' });
+    return pixel;
+  });
+  album.append(...pixels);
+  setTimeout(() => {
+    pixels.forEach((p) => p.remove());
+    album.classList.remove('ascending');
+    album.classList.add('ascended-now');
+    setTimeout(() => album.classList.remove('ascended-now'), 1200);
+  }, length + (final ? 0 : count * 9));
 }
 
 function render() {
@@ -270,7 +357,7 @@ function render() {
   $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
     `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
       const n = state.collection[c.id];
-      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n ? equipButton(c) : ''}</div>`
+      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n && shownFrame(c) ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}" style="${frameStyle(c)}"></div>` : ''}${n ? equipButton(c) : ''}</div>`
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
     }).join('')}</div>`).join('');
 

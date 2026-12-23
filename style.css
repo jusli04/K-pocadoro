@@ -171,3 +171,25 @@ body:has(.covered) header:not(:hover),
 body:has(.covered) .controls:not(:hover,:has(:focus-visible),:has(#status:not(:empty))),
 body:has(.covered) #companion:not(:hover,:focus-visible){opacity:.1}
 @media(hover:none){body:has(.covered) :is(header,.controls,#companion):not(:has(:focus-visible),:has(#status:not(:empty))){opacity:.45}}
+
+/* Ascension: pixel frames (art in src/ascension.js) and final frames (frame.webp) */
+.pixel-frame{position:absolute;inset:-9px;border:24px solid transparent;border-image-slice:120;border-image-repeat:round;pointer-events:none;image-rendering:pixelated}
+#album>.pixel-frame{display:none;inset:0;border-width:60px;z-index:1}
+#album.ascended>.pixel-frame{display:block}#album.ascending>.pixel-frame{display:none}
+#album.ascended .holo-frame{display:none}
+#album.ascended .readout{padding-bottom:30px}
+#album.covered>.pixel-frame{opacity:.35}
+.card:has(.pixel-frame) em,.card:has(.pixel-frame) strong{z-index:1}
+.pixel{position:absolute;width:16px;height:16px;z-index:3}
+.ascended-now .pixel-frame{animation:snap .5s steps(5)}
+@keyframes snap{0%{transform:scale(1.12)}40%{transform:scale(.97)}100%{transform:none}}
+.ascended-now::after{content:"";position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;animation:whiteout 1.1s ease-out both}
+@keyframes whiteout{from{opacity:.95}to{opacity:0}}
+.ascend{margin-top:16px;padding-top:12px;border-top:2px solid}.ascend p{font-size:15px}.ascend button{margin-top:10px;width:100%}
+#companion.ready{opacity:1}
+.art-frame,#album.art>.pixel-frame{border:0;background:var(--art) 0 0/100% 100%;image-rendering:auto}
+#album.art .readout{padding:12px 12px 58px}
+/* A slow shine that only shows on the frame itself */
+#album.art>.pixel-frame{inset:-1px;overflow:hidden;-webkit-mask:var(--art) 0 0/100% 100%;mask:var(--art) 0 0/100% 100%}
+#album.art>.pixel-frame::before{content:"";position:absolute;top:0;bottom:0;left:-250%;width:400%;background:linear-gradient(90deg,#fff0 20%,#ffffff70 25%,#fff0 30%) 0 0/25% 100%;animation:shimmer 9s linear infinite}
+.ascend label{display:block;font-weight:700;margin-top:12px}.ascend select{width:100%}

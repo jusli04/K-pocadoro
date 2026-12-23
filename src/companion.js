@@ -2,12 +2,18 @@
 // A session looks like { hobby, minutes, at, card, member, name }. Sessions
 // from before this feature, or with nothing equipped, have no `member`.
 
+// `from` is minutes together. Lv 5 is where a card can ascend.
 export const LEVELS = [
   { name: 'New friend', from: 0 },
   { name: 'Study buddy', from: 60 },
-  { name: 'Close friend', from: 300 },
-  { name: 'Bestie', from: 900 },
-  { name: 'Ult bias', from: 1800 }, // 30 hours together
+  { name: 'Good friend', from: 180 },
+  { name: 'Close friend', from: 360 },
+  { name: 'Bestie', from: 600 }, // 10 hours
+  { name: 'Fan club member', from: 900 },
+  { name: 'Front row', from: 1200 },
+  { name: 'Bias', from: 1800 },
+  { name: 'Bias for life', from: 2400 },
+  { name: 'Ult bias', from: 3000 }, // 50 hours
 ];
 
 // How each hobby is worded. Anything else becomes "Most Guitar time with".
@@ -38,6 +44,7 @@ export function getLevel(minutes) {
   const next = LEVELS[index + 1];
   const from = LEVELS[index].from;
   return {
+    number: index + 1,
     name: LEVELS[index].name,
     next: next?.name ?? null,
     minutesLeft: next ? next.from - minutes : 0,

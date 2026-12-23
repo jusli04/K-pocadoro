@@ -22,10 +22,11 @@ test('sessions without a card are ignored', () => {
 });
 
 test('levels go up with time together', () => {
-  assert.deepEqual(getLevel(0), { name: 'New friend', next: 'Study buddy', minutesLeft: 60, progress: 0 });
-  assert.equal(getLevel(180).name, 'Study buddy');
-  assert.equal(getLevel(180).progress, 0.5);
-  assert.deepEqual(getLevel(5000), { name: 'Ult bias', next: null, minutesLeft: 0, progress: 1 });
+  assert.deepEqual(getLevel(0), { number: 1, name: 'New friend', next: 'Study buddy', minutesLeft: 60, progress: 0 });
+  assert.equal(getLevel(120).number, 2);
+  assert.equal(getLevel(120).progress, 0.5);
+  assert.equal(getLevel(600).number, 5);
+  assert.deepEqual(getLevel(9000), { number: 10, name: 'Ult bias', next: null, minutesLeft: 0, progress: 1 });
 });
 
 test('wording works for any hobby', () => {

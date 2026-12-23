@@ -29,6 +29,22 @@ test('every photo becomes its own card', () => {
   } finally { rmSync(root, { recursive: true }); }
 });
 
+test('frame files become the member frame, not a card', () => {
+  const root = mkdtempSync(join(tmpdir(), 'deck-'));
+  try {
+    for (const m of ['Ari', 'Bo']) {
+      mkdirSync(join(root, 'My Group', m), { recursive: true });
+      writeFileSync(join(root, 'My Group', m, 'album.jpg'), '');
+    }
+    writeFileSync(join(root, 'My Group', 'frame.png'), '');
+    writeFileSync(join(root, 'My Group', 'Ari', 'frame.webp'), '');
+    const [ari, bo] = buildDeck(root).members;
+    assert.equal(ari.photos.length, 1);
+    assert.equal(ari.frame, 'cards/local/My%20Group/Ari/frame.webp');
+    assert.equal(bo.frame, 'cards/local/My%20Group/frame.png');
+  } finally { rmSync(root, { recursive: true }); }
+});
+
 test('old saves keep their cards', () => {
   assert.deepEqual(migrate({ collection: { 'haru-standard': 2, 'haru-album': 1, 'rion-signed': 1 } }).collection,
     { 'haru-album': 3, 'rion-fansign': 1 });
