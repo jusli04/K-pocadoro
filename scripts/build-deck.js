@@ -28,7 +28,16 @@ export function buildDeck(root, urlBase = 'cards/local') {
     for (const name of folders(join(root, group))) {
       const images = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
       const files = images.filter((f) => !isFrame(f));
-      if (!files.length) { skipped.push(`${group}/${name}`); continue; }
+      // Photos inside a type folder (Wonhee/fansign/anything.jpg) keep any name.
+      // Their id comes from the file name, so adding more never mixes up cards.
+      const sorted = folders(join(root, group, name)).flatMap((type) =>
+        readdirSync(join(root, group, name, type)).filter((f) => IMAGE.test(f) && !f.startsWith('.')).sort()
+          .map((f) => ({
+            id: `${versionOf(type)}-${slug(f)}`,
+            version: versionOf(type),
+            url: [urlBase, ...[group, name, type, f].map(encodeURIComponent)].join('/'),
+          })));
+      if (!files.length && !sorted.length) { skipped.push(`${group}/${name}`); continue; }
       const url = (f) => [urlBase, ...[group, name, f].map(encodeURIComponent)].join('/');
       const counts = {};
       const photos = files.map((f) => {
@@ -36,6 +45,7 @@ export function buildDeck(root, urlBase = 'cards/local') {
         const n = (counts[version] = (counts[version] ?? 0) + 1);
         return { id: n === 1 ? version : `${version}-${n}`, version, url: url(f) };
       });
+      photos.push(...sorted);
       const ownFrame = images.find(isFrame);
       const groupFrame = readdirSync(join(root, group)).find((f) => IMAGE.test(f) && isFrame(f));
       const frame = ownFrame ? url(ownFrame)

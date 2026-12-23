@@ -45,6 +45,21 @@ test('frame files become the member frame, not a card', () => {
   } finally { rmSync(root, { recursive: true }); }
 });
 
+test('photos in type folders need no renaming', () => {
+  const root = mkdtempSync(join(tmpdir(), 'deck-'));
+  try {
+    const ari = join(root, 'My Group', 'Ari');
+    mkdirSync(join(ari, 'fansign'), { recursive: true });
+    mkdirSync(join(ari, 'winter'));
+    writeFileSync(join(ari, 'album-1.jpg'), '');
+    writeFileSync(join(ari, 'fansign', 'IMG_4432 (1).JPG'), '');
+    const { members } = buildDeck(root);
+    assert.deepEqual(members[0].photos.map((p) => [p.id, p.version]),
+      [['album', 'album'], ['fansign-img-4432-1-jpg', 'fansign']]);
+    assert.equal(members[0].photos[1].url, 'cards/local/My%20Group/Ari/fansign/IMG_4432%20(1).JPG');
+  } finally { rmSync(root, { recursive: true }); }
+});
+
 test('old saves keep their cards', () => {
   assert.deepEqual(migrate({ collection: { 'haru-standard': 2, 'haru-album': 1, 'rion-signed': 1 } }).collection,
     { 'haru-album': 3, 'rion-fansign': 1 });
