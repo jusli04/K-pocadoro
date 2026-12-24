@@ -227,6 +227,13 @@ companion.tabIndex = 0; // so keyboard users can bring it to full opacity too
 companion.setAttribute('aria-label', 'Your companion');
 document.querySelector('.stage').append(companion);
 
+// Sits on the photo itself, so you're looking at the card when it ascends.
+const ascendButton = document.createElement('button');
+ascendButton.id = 'ascend';
+ascendButton.textContent = 'Ascend';
+ascendButton.hidden = true;
+$('album').append(ascendButton);
+
 function renderCompanion() {
   const c = getCompanion(state.sessions);
   const equipped = state.collection[state.equipped] ? getCard(state.equipped) : null;
@@ -247,12 +254,14 @@ function renderCompanion() {
     html += `<div class="ascend">${status.needs === null ? `<b>${name} is fully ascended</b>` : `<b>${status.stage ? 'Final ascension' : 'Ascend'}: ${name}</b>
       <p>${status.level >= status.needs ? `Lv ${status.needs} reached` : `Lv ${status.level} of ${status.needs} with ${esc(equipped.member.name)}`}</p>
       <p>${status.copies >= COPIES_NEEDED ? `Spare copy ready (you have ${status.copies})` : 'Needs 1 spare copy of this card'}</p>
-      ${status.ready ? `<button id="ascend" class="main">Ascend: ${status.copies} copies to ${status.copies - 1}</button>` : ''}`}
+      ${status.ready ? `<p><b>${T.isRunning(state.timer) ? 'Ready when this session ends' : 'Press Ascend on the card'}</b> (${status.copies} copies to ${status.copies - 1})</p>` : ''}`}
       ${status.stage ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
         .map((label, i) => `<option value="${i}" ${i === shown ? 'selected' : ''}>${label}</option>`).join('')}</select>` : ''}</div>`;
   }
   companion.innerHTML = html;
   companion.classList.toggle('ready', Boolean(status?.ready));
+  // Waits until the timer stops, so it never distracts you mid-session.
+  ascendButton.hidden = !status?.ready || T.isRunning(state.timer);
 }
 
 // The group's pixel frame around the timer, for ascended cards.
@@ -276,8 +285,7 @@ companion.onchange = (e) => {
   $('framepick').focus();
 };
 
-companion.onclick = (e) => {
-  if (e.target.id !== 'ascend') return;
+ascendButton.onclick = () => {
   const card = getCard(state.equipped);
   const changes = ascend(card, state); // saved first, so closing the tab loses nothing
   const final = changes.ascended[card.id] === 2;
