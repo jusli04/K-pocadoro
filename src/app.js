@@ -361,13 +361,16 @@ function render() {
   $('preview').textContent = preview ? 'Show my cards' : 'Preview all';
   $('preview').setAttribute('aria-pressed', preview);
   $('count').textContent = `${owned} of ${ALL_CARDS.length} cards`;
-  const shown = ALL_CARDS.filter((c) => filter === 'all' || c.version.id === filter);
+  // Only cards you own, unless Preview all is on.
+  const shown = ALL_CARDS.filter((c) =>
+    (filter === 'all' || c.version.id === filter) && (preview || state.collection[c.id]));
   $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
     `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
       const n = state.collection[c.id];
       return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n && shownFrame(c) ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}" style="${frameStyle(c)}"></div>` : ''}${n ? equipButton(c) : ''}</div>`
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
-    }).join('')}</div>`).join('');
+    }).join('')}</div>`).join('')
+    || `<p class="none">${owned ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
 
   $('raffles').replaceChildren(...state.hobbies.map((h) => {
     const n = state.raffle.entries[h] ?? 0;

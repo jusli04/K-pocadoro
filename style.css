@@ -199,3 +199,5 @@ body:has(.covered) #companion:not(:hover,:focus-visible){opacity:.1}
 #ascend:hover,#ascend:focus-visible{animation:none;transform:scale(1.06)}
 .ascending #ascend,.ascended-now #ascend{display:none}
 @keyframes nudge{0%,80%,100%{transform:none}83%{transform:translateX(-4px) rotate(-2deg)}86%{transform:translateX(4px) rotate(2deg)}89%{transform:translateX(-3px) rotate(-1.5deg)}92%{transform:translateX(3px) rotate(1.500deg)}96%{transform:translateX(-1px)}}
+
+.none{margin-top:24px}
