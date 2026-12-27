@@ -28,8 +28,49 @@ const foil = (type) => `<span class="foil"><span class="crimp"></span>
   <strong>Pocadoro</strong><small>${type === 'album' ? 'Album: Rare or better inside' : '3 photocards'}</small>
   <span class="glint"></span><span class="crimp low"></span></span>`;
 
-// Short noise burst for the tear, soft notes for the flips.
-function sound(audio, kind) {
+// Notes for each tier, all from one chord so any mix sounds good together.
+const CHIMES = {
+  common: [392, 587.33],
+  rare: [392, 493.88, 587.33],
+  epic: [392, 493.88, 587.33, 783.99],
+  legendary: [392, 493.88, 587.33, 783.99, 987.77, 1174.66],
+};
+
+// One soft note, like a kalimba: a warm tone, a quiet overtone that fades
+// quickly, and a fingertip tap on the first note.
+function pluck(audio, out, hz, at, tap) {
+  const soften = audio.createBiquadFilter();
+  soften.type = 'lowpass';
+  soften.frequency.value = 2400;
+  soften.connect(out);
+  for (const [ratio, volume, ring] of [[1, 0.11, 1.1], [2, 0.018, 0.45], [5.4, 0.012, 0.09]]) {
+    const osc = audio.createOscillator();
+    const level = audio.createGain();
+    osc.frequency.value = hz * ratio;
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(volume, at + 0.008); // no click at the start
+    level.gain.exponentialRampToValueAtTime(0.0001, at + ring);
+    osc.connect(level).connect(soften);
+    osc.start(at);
+    osc.stop(at + ring + 0.02);
+  }
+  if (!tap) return;
+  const buffer = audio.createBuffer(1, audio.sampleRate * 0.04, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+  const noise = audio.createBufferSource();
+  const thud = audio.createBiquadFilter();
+  const level = audio.createGain();
+  thud.type = 'bandpass';
+  thud.frequency.value = 480;
+  level.gain.value = 0.14;
+  noise.buffer = buffer;
+  noise.connect(thud).connect(level).connect(out);
+  noise.start(at);
+}
+
+// Noise for the foil tearing, chimes for the flips. Exported so it can be tested.
+export function sound(audio, kind) {
   if (!audio) return;
   const now = audio.currentTime;
   const gain = audio.createGain();
@@ -49,16 +90,8 @@ function sound(audio, kind) {
     noise.start(now);
     return;
   }
-  const notes = { common: [520], rare: [520, 660], epic: [520, 660, 880], legendary: [520, 660, 880, 1040, 1320] }[kind];
-  gain.gain.value = 0.09;
-  notes.forEach((hz, i) => {
-    const osc = audio.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.value = hz;
-    osc.connect(gain);
-    osc.start(now + i * 0.09);
-    osc.stop(now + i * 0.09 + 0.16);
-  });
+  gain.gain.value = 1;
+  CHIMES[kind].forEach((hz, i) => pluck(audio, gain, hz, now + i * 0.095, i === 0));
 }
 
 // Draws a name onto a canvas stroke by stroke. Returns a function: call it with
