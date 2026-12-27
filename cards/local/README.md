@@ -1,33 +1,45 @@
-# Your private deck
+# Pocadoro
 
-Git ignores everything in this folder except this file. Add photos like this:
+A Pomodoro timer that pays you in photocards. Finish a focus session, earn a
+pack, open it, fill your binder. Every 4th session earns an album with a
+guaranteed Rare or better. All idols are fictional.
 
-    cards/local/
-      Group Name/
-        Member Name/
-          album-1.jpg
-          album-2.jpg
-          selfie.jpg
-          pet.jpg
-          winter.jpg
-          fansign.jpg
+## Run it
 
-Then run `npm start`. The deck is rebuilt each time it starts.
+    npm start     # serves the folder; open the address it prints
+    npm test      # needs Node 20 or newer
 
-Every photo becomes its own card. The first word of the file name sets the kind:
+Opening index.html by double-clicking won't work: browsers block JavaScript
+modules on file:// pages.
 
-| File name starts with | Card | Tier |
-| --- | --- | --- |
-| album, standard, normal | Album | Common |
-| selfie, instagram, insta, ig, holo | Selfie | Rare |
-| pet, plushie, plush | Plushie | Rare |
-| winter, christmas, xmas, holiday | Winter (Dec to Feb) | Epic |
-| summer, beach | Summer (Jun to Aug) | Epic |
-| fansign, signed | Fansign | Legendary |
+## Use your own photos
 
-- Any other name counts as Album.
-- Members don't need every kind.
-- Keep file names the same once you've collected cards. New photos of the same
-  kind should sort last (album-3 after album-2), or saved cards may swap photos.
-- Use jpg, png, webp or gif. Browsers mostly can't show iPhone .heic files.
-- To add a theme, add a line to VERSIONS in `src/cards.js`.
+Put them in `cards/local/` and run `npm start`. That folder is git-ignored, so
+the photos stay on your computer. See `cards/local/README.md` for the layout.
+
+## How it's organised
+
+| File | Job |
+| --- | --- |
+| src/timer.js | Timer logic, no page access |
+| src/rewards.js | Pack odds and collection, no page access |
+| src/fansign.js | Raffle entries and win chance, no page access |
+| src/signature.js | Turns a name into pen strokes |
+| src/cards.js | Members, tiers and card versions |
+| scripts/build-deck.js | Turns your photo folders into a private deck |
+| src/portrait.js | Draws cards as SVG |
+| src/storage.js | Saves to localStorage |
+| src/app.js | Connects everything to the page |
+
+## Roadmap
+
+- [x] Pity system: 10 packs without a Legendary guarantees one
+- [x] Fansign raffles: focus sessions earn entries per hobby
+- [ ] Trade duplicates for a card you choose
+- [ ] Streaks and a focus calendar
+- [ ] Accounts, a database, and trading with friends
+
+## Credits
+
+Signature letter shapes: Hershey Script Simplex, by Dr. A. V. Hershey of the
+U.S. National Bureau of Standards.

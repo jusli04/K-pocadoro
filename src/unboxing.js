@@ -2,6 +2,7 @@
 // Cards are already saved before this starts, so closing it early loses nothing.
 import { cardFace } from './portrait.js';
 import { TIERS } from './cards.js';
+import { signature } from './signature.js';
 
 const TEETH = 14; // zigzags along the torn edge
 const STRIP = 15; // height of the tear-off strip, in % of the pack
@@ -59,6 +60,73 @@ function sound(audio, kind) {
     osc.stop(now + i * 0.09 + 0.16);
   });
 }
+
+// Draws a name onto a canvas stroke by stroke. Returns a function: call it with
+// 0 to 1 to draw up to that point, and it tells you where the pen tip is.
+function signer(canvas, name) {
+  const ctx = canvas.getContext('2d');
+  const { width: w, height: h } = canvas;
+  const ink = '#ffe27a';
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = ctx.fillStyle = ink;
+  const sig = signature(name);
+
+  if (!sig) { // other alphabets: uncover handwritten text from left to right
+    let size = h * 0.3;
+    const font = () => { ctx.font = `700 ${size}px Caveat, cursive`; };
+    font();
+    size *= Math.min(1, (w * 0.8) / ctx.measureText(name).width);
+    font();
+    const wide = ctx.measureText(name).width;
+    const left = (w - wide) / 2;
+    return (t) => {
+      const x = left + wide * t;
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, x, h);
+      ctx.clip();
+      ctx.fillText(name, left, h * 0.68);
+      ctx.restore();
+      return { x, y: h * 0.6 + Math.sin(t * 45) * size * 0.22, down: true };
+    };
+  }
+
+  const scale = Math.min((w * 0.86) / sig.width, (h * 0.42) / sig.height);
+  const left = (w - sig.width * scale) / 2;
+  const top = h * 0.66 - (sig.height * scale) / 2;
+  // One long list of steps. Hopping between strokes takes a moment too.
+  const steps = [];
+  let total = 0;
+  let last = null;
+  for (const stroke of sig.strokes) {
+    stroke.forEach(([px, py], i) => {
+      const p = [left + px * scale, top + py * scale];
+      const far = last ? Math.hypot(p[0] - last[0], p[1] - last[1]) : 0;
+      total += i ? far : far * 0.35 + w * 0.05;
+      steps.push({ p, from: last, down: i > 0, end: total });
+      last = p;
+    });
+  }
+  let next = 0;
+  return (t) => {
+    while (next < steps.length && steps[next].end <= t * total + 1e-6) {
+      const { p, from, down } = steps[next++];
+      if (!down) continue;
+      const slope = (p[1] - from[1]) / (Math.hypot(p[0] - from[0], p[1] - from[1]) || 1);
+      ctx.lineWidth = w * (0.0095 + 0.008 * Math.max(0, slope)); // presses harder going down
+      ctx.beginPath();
+      ctx.moveTo(...from);
+      ctx.lineTo(...p);
+      ctx.stroke();
+    }
+    const s = steps[Math.min(next, steps.length - 1)];
+    return { x: s.p[0], y: s.p[1], down: s.down };
+  };
+}
+
+const PEN = `<svg class="pen" viewBox="0 0 60 200" aria-hidden="true"><path d="M30 200l-7-22h14Z" fill="#ffe27a"/><path d="M20 158h20l-3 21H23Z" fill="#e9e4ee"/>
+  <rect x="14" y="30" width="32" height="130" rx="6" fill="#2b1a33"/><rect x="14" y="120" width="32" height="12" fill="#ffe27a"/><rect x="14" y="14" width="32" height="26" rx="9" fill="#ffe27a"/><rect x="20" y="42" width="6" height="74" rx="3" fill="#fff" opacity=".35"/></svg>`;
 
 let run = 0; // goes up each opening, so an old animation knows to stop
 let stage;
@@ -144,7 +212,50 @@ export function unbox({ title, type, cards, isNew, audio }) {
     };
   }
 
-  if (!type) return deal(0);
+  // A raffle win: the member signs a sealed card, then it opens under the ink.
+  async function sign() {
+    const card = deck[0];
+    const button = stage.querySelector('.flip');
+    button.classList.add('up', 'signing');
+    button.setAttribute('aria-label', 'Your card is being signed');
+    button.insertAdjacentHTML('beforeend', `<span class="sheet"><small>Fansign winner</small></span><canvas class="ink"></canvas>${PEN}`);
+    const canvas = button.querySelector('.ink');
+    const pen = button.querySelector('.pen');
+    canvas.width = button.offsetWidth * 3;
+    canvas.height = button.offsetHeight * 3;
+    say('Someone is signing your card...');
+    await document.fonts?.load('700 40px Caveat', card.member.name).catch(() => {});
+    await wait(500);
+    if (!active()) return;
+    const draw = signer(canvas, card.member.name);
+    const length = 3000;
+    const start = performance.now();
+    let t = 0;
+    while (t < 1) {
+      await new Promise(requestAnimationFrame);
+      if (!active()) return;
+      t = Math.min(1, (performance.now() - start) / length);
+      const tip = draw(t);
+      pen.style.opacity = 1;
+      pen.style.transform = `translate(${tip.x / 3}px,${tip.y / 3 - (tip.down ? 0 : 7)}px) rotate(${32 + Math.sin(t * 40) * 4}deg)`;
+    }
+    pen.classList.add('away');
+    await wait(550);
+    if (!active()) return;
+    sound(audio, card.tier.id);
+    stage.dataset.burst = card.tier.id;
+    stage.classList.add('burst');
+    button.classList.add('signed-open');
+    say(`${card.member.name} ${card.version.label}: ${note(card)}`);
+    await wait(900);
+    if (!active()) return;
+    button.inert = false;
+    button.setAttribute('aria-label', 'See your card');
+    button.focus({ preventScroll: true });
+    button.onclick = summary;
+  }
+
+  if (!type) return sign();
 
   const pack = stage.querySelector('.booster');
   const [torn, held] = [stage.querySelector('.torn'), stage.querySelector('.held')];
