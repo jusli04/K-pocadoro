@@ -9,11 +9,14 @@ import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
-import { load, save } from './storage.js';
+import { load, save as store } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const MIN = 60_000;
 const NAMES = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+// The animation lab changes cards and frames freely, so it never saves.
+const LAB = location.hash === '#lab';
+const save = LAB ? () => {} : store;
 let state = load();
 let audio;
 let filter = 'all'; // which card version the binder shows
@@ -182,6 +185,27 @@ const holo = document.createElement('div');
 holo.className = 'holo-layer';
 holo.innerHTML = [[14, 12], [82, 18], [24, 78], [70, 62], [90, 86], [48, 30]]
   .map(([x, y], i) => `<b style="left:${x}%;top:${y}%;animation-delay:${i * -0.45}s"></b>`).join('');
+// The angelic look for a final-ascension card: rays behind it, then a pearly
+// gleam, feathers and specks of light on the photo. Styles are in style.css.
+const FEATHER = '<svg viewBox="0 0 24 60"><path d="M12 58C10 44 2 36 4 20 5 10 9 4 14 1c6 8 7 20 4 31-1 6-4 11-5 16Z" fill="#fffdf6"/><path d="M12.500 58C12 42 11 24 14 5" fill="none" stroke="#e8d6a8" stroke-width="1.200"/><path d="M5 30l7 6M4 21l8 7M18 28l-6 6M19 18l-6 7" stroke="#efe3c4" stroke-width="1"/></svg>';
+const angel = document.createElement('div');
+angel.className = 'angel';
+angel.innerHTML = `<span class="gleam"></span>${Array.from({ length: 14 }, (_, i) =>
+  `<i style="left:${(i * 37 + 6) % 100}%;--size:${4 + (i % 4) * 2}px;--sway:${i % 2 ? 14 : -14}px;animation-duration:${6 + (i % 5)}s;animation-delay:${i * -1.300}s"></i>`).join('')}
+  ${[12, 46, 80].map((x, i) => `<em style="left:${x}%;--sway:${i % 2 ? -46 : 46}px;animation-duration:${11 + i * 2}s;animation-delay:${i * -4.500}s">${FEATHER}</em>`).join('')}`;
+const aura = document.createElement('div');
+aura.className = 'aura';
+aura.innerHTML = '<span class="halo"></span><span class="beams"></span><span class="beams slow"></span>';
+$('album').before(aura);
+const bloom = document.createElement('div');
+bloom.className = 'bloom';
+$('album').after(bloom);
+new ResizeObserver(() => { // the card hides anything outside it, so the rays sit behind it
+  const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = $('album');
+  aura.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  bloom.style.cssText = `left:${x + w / 2}px;top:${y + h / 2}px`;
+}).observe($('album'));
+
 const frame = document.createElement('div');
 frame.className = 'holo-frame';
 $('album').append(frame);
@@ -196,7 +220,7 @@ coverButton.onclick = () => update({ covered: !state.covered });
 $('album').append(coverButton);
 
 function setShine(progress) {
-  $('album').style.setProperty('--shine', progress.toFixed(3));
+  document.querySelector('.stage').style.setProperty('--shine', progress.toFixed(3));
   $('album').classList.toggle('full', progress === 1);
 }
 
@@ -211,11 +235,12 @@ function renderCover() {
   coverButton.title = coverButton.getAttribute('aria-label');
   $('album').classList.toggle('ascended', Boolean(card && shownFrame(card)));
   $('album').classList.toggle('art', Boolean(card && usesArt(card)));
+  $('album').classList.toggle('final', Boolean(card && shownFrame(card) === 2));
   pixelFrame.style.cssText = card ? frameStyle(card) : '';
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';
-  if (card) $('cover').append(holo, sand);
+  if (card) $('cover').append(holo, angel, sand);
   $('album').dataset.tier = card?.tier.id ?? '';
   loadColors(card);
 }
@@ -297,40 +322,65 @@ ascendButton.onclick = () => {
 
 // Pixels fly in from all over, settle around the edge, then become the frame.
 // For the final ascension, the old frame shatters into them first.
-function ceremony(card, final) {
+// Try other numbers live at localhost:3000/#lab
+const CEREMONY = {
+  pixel: { length: 1300, pixels: 90, size: 16 },
+  final: { length: 2100, pixels: 150, size: 16, burst: 0.45, clear: 700 }, // burst: share of the ceremony the glow takes
+};
+let ceremonyRun = 0;
+async function ceremony(card, final) {
+  const me = ++ceremonyRun;
   const album = $('album');
-  const { offsetWidth: w, offsetHeight: h } = album;
+  const { length, pixels: count, size } = final ? CEREMONY.final : CEREMONY.pixel;
   const colors = [...frameColors(card.member.group), ...(final ? ['#fff3d6', '#ffc9dc', '#cfc6ff'] : [])];
-  const count = final ? 150 : 90;
-  const length = final ? 2100 : 1300;
+  album.querySelectorAll('.pixel').forEach((p) => p.remove());
+  album.classList.remove('ascended-now');
   album.classList.add('ascending');
-  const pixels = Array.from({ length: count }, (_, i) => {
+  [bloom, aura, angel, album].forEach((el) => el.getAnimations().forEach((a) => a.cancel())); // if replayed early
+  await null; // let the new frame's layout settle, then measure the card
+  const { offsetWidth: w, offsetHeight: h } = album;
+  const flights = Array.from({ length: count }, (_, i) => {
     let d = (i / count) * 2 * (w + h); // distance walked around the edge
     let spot;
     if (d < w) spot = [d, 0];
-    else if ((d -= w) < h) spot = [w - 16, d];
-    else if ((d -= h) < w) spot = [w - d, h - 16];
+    else if ((d -= w) < h) spot = [w - size, d];
+    else if ((d -= h) < w) spot = [w - d, h - size];
     else spot = [0, h - (d - w)];
     const pixel = document.createElement('i');
     pixel.className = 'pixel';
-    pixel.style.background = colors[i % colors.length];
-    pixel.style.left = `${spot[0]}px`;
-    pixel.style.top = `${spot[1]}px`;
+    pixel.style.cssText = `background:${colors[i % colors.length]};left:${spot[0]}px;top:${spot[1]}px;width:${size}px;height:${size}px`;
+    album.append(pixel);
     const from = `translate(${Math.random() * w - spot[0]}px,${Math.random() * h - spot[1]}px)`;
-    pixel.animate([
+    return pixel.animate([
       final ? { transform: 'none', opacity: 1 } : { transform: `${from} scale(0)`, opacity: 0 },
       { transform: `${from} scale(1.5) rotate(${final ? 180 : 0}deg)`, opacity: 1, offset: final ? 0.45 : 0.3 },
       { transform: 'none', opacity: 1 },
-    ], { duration: length, delay: final ? 0 : i * 9, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' });
-    return pixel;
+    ], { duration: length, delay: final ? 0 : i * 9, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' }).finished;
   });
-  album.append(...pixels);
-  setTimeout(() => {
-    pixels.forEach((p) => p.remove());
-    album.classList.remove('ascending');
-    album.classList.add('ascended-now');
-    setTimeout(() => album.classList.remove('ascended-now'), 1200);
-  }, length + (final ? 0 : count * 9));
+  if (final) { // the glow bursts from the centre and blows the old frame apart
+    const burst = { duration: length * CEREMONY.final.burst, easing: 'cubic-bezier(.2,.7,.3,1)' };
+    bloom.animate([
+      { transform: 'scale(0)', opacity: 1 },
+      { transform: 'scale(.5)', opacity: 0.9, offset: 0.45 },
+      { transform: 'scale(.95)', opacity: 0 },
+    ], burst);
+    aura.animate([{ transform: 'scale(0)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'scale(1.08)', offset: 0.75 }, { transform: 'none' }], burst);
+    album.animate([{ boxShadow: '10px 10px 0 var(--ink)', borderColor: 'var(--ink)' }, {}], burst);
+    angel.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, {}], { duration: length });
+  }
+  // Waiting for the animations themselves, not a timer, keeps slow motion in step.
+  await Promise.allSettled(flights);
+  if (me !== ceremonyRun) return;
+
+  // Swap the pixels for the frame, behind a white flash.
+  album.style.setProperty('--flash', `${final ? CEREMONY.final.clear : 1100}ms`);
+  album.querySelectorAll('.pixel').forEach((p) => p.remove());
+  album.classList.remove('ascending');
+  album.classList.add('ascended-now');
+  const ending = album.getAnimations({ subtree: true })
+    .filter((a) => ['snap', 'whiteout'].includes(a.animationName)).map((a) => a.finished);
+  await Promise.allSettled(ending);
+  if (me === ceremonyRun) album.classList.remove('ascended-now');
 }
 
 function render() {
@@ -367,7 +417,7 @@ function render() {
   $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
     `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
       const n = state.collection[c.id];
-      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n && shownFrame(c) ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}" style="${frameStyle(c)}"></div>` : ''}${n ? equipButton(c) : ''}</div>`
+      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n && shownFrame(c) ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}" style="${frameStyle(c)}"></div>` : ''}${n ? equipButton(c) : ''}</div>`
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
     }).join('')}</div>`).join('')
     || `<p class="none">${owned ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
@@ -493,3 +543,8 @@ render();
 tick();
 setInterval(tick, 100);
 document.addEventListener('visibilitychange', tick);
+addEventListener('hashchange', () => { if (LAB || location.hash === '#lab') location.reload(); });
+if (LAB) {
+  const { startLab } = await import('./lab.js');
+  startLab({ album: $('album'), cards: ALL_CARDS, equipped: state.equipped, collection: state.collection, update, ceremony, CEREMONY });
+}
