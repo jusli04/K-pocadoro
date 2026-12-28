@@ -34,6 +34,12 @@ const dayNumber = (at) => { // counts local days, safe across clock changes
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 };
 
+// The most days between one session and the next.
+export function longestBreak(times) {
+  const days = times.map(dayNumber).sort((a, b) => a - b);
+  return Math.max(0, ...days.slice(1).map((day, i) => day - days[i]));
+}
+
 export function longestStreak(times) {
   let best = 0;
   let run = 0;
@@ -46,17 +52,26 @@ export function longestStreak(times) {
   return best;
 }
 
+const HOLIDAYS = ['12-25', '1-1']; // month-day. Add your own, like a birthday
+// These depend on a first time, so they're never suggested as the next goal.
+const FIRST_TIME_ONLY = ['Lucky Win', 'Pity Princess'];
+
 // Each title: what it's called, how to get it, and the check.
 const TITLES = [
   ['Day One', 'The first card you ever studied with', (x) => x.isFirst],
   ['Study Partner', 'Finish 10 sessions together', (x) => x.sessions.length >= 10],
+  ['Deep Focus', 'Finish five 50-minute sessions together', (x) => x.sessions.filter((s) => s.minutes >= 50).length >= 5],
   ['Night Owl', 'Finish a session between midnight and 5 AM', (x) => x.hours.some((h) => h < 5)],
   ['Early Bird', 'Finish a session between 5 and 8 AM', (x) => x.hours.some((h) => h >= 5 && h < 8)],
   ['Marathon', 'Finish 4 sessions in one day', (x) => x.busiestDay >= 4],
   ['Loyal', 'Study together 5 days in a row', (x) => x.streak >= 5],
   ['All-Rounder', 'Use this card for 3 different hobbies', (x) => x.hobbies.length >= 3],
   ['Fan Favorite', 'Own 10 copies', (x) => x.copies >= 10],
+  ['Soulmate', 'Reach card Lv 10', (x) => x.level === 10],
+  ['Holiday Bias', "Study on Christmas or New Year's Day", (x) => x.dates.some((d) => HOLIDAYS.includes(d))],
+  ['Comeback', 'Use this card again after 2 weeks away', (x) => x.longestBreak >= 14],
   ['Lucky Win', 'Win it from a fansign raffle', (x) => x.pull?.from === 'raffle'],
+  ['Pity Princess', 'Get your first copy from the pity guarantee', (x) => x.pull?.from === 'pity'],
   ['Ascended', 'Ascend this card', (x) => x.stage >= 1],
   ['Divine', 'Reach the final ascension', (x) => x.stage >= 2],
 ];
@@ -91,6 +106,9 @@ export function cardStats(card, state, cards, month) {
     stage: Number(ascended[card.id] ?? 0),
     pull: pulls[card.id] ?? null,
     streak: longestStreak(times),
+    level: getCardLevel(minutes).number,
+    dates: times.map((at) => `${new Date(at).getMonth() + 1}-${new Date(at).getDate()}`),
+    longestBreak: longestBreak(times),
     hours: times.map((at) => new Date(at).getHours()),
     busiestDay: Math.max(0, ...Object.values(perDay)),
     isFirst: sessions.length > 0 && all.find((s) => s.card)?.card === card.id,
@@ -106,8 +124,7 @@ export function cardStats(card, state, cards, month) {
     first: times.length ? Math.min(...times) : null,
     latest: times.length ? Math.max(...times) : null,
     titles: titles.filter((t) => t.earned),
-    // Skip the ones that depend on a first time that has already gone by.
-    nextTitle: titles.find((t) => !t.earned && t.name !== 'Lucky Win'
+    nextTitle: titles.find((t) => !t.earned && !FIRST_TIME_ONLY.includes(t.name)
       && !(t.name === 'Day One' && all.some((s) => s.card))) ?? null,
     titleCount: titles.length,
     odds: cardOdds(card, cards, month),

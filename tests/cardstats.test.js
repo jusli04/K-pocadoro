@@ -26,6 +26,21 @@ test('titles come from how you used the card', () => {
   assert.equal(cardStats(getCard('haru-album'), state, ALL_CARDS, 12).nextTitle.name, 'Study Partner'); // Day One is taken
 });
 
+test('holiday, comeback, focus, soulmate and pity titles', () => {
+  const earned = (sessions, pulls = {}) => cardStats(getCard('haru-pet'),
+    { collection: { 'haru-pet': 1 }, sessions, pulls }, ALL_CARDS, 12).titles.map((t) => t.name);
+  assert.ok(earned([s('haru-pet', 25, at(25))]).includes('Holiday Bias'));
+  assert.ok(!earned([s('haru-pet', 25, at(24, 23))]).includes('Holiday Bias'));
+  assert.ok(earned([s('haru-pet', 25, at(1)), s('haru-pet', 25, at(15))]).includes('Comeback'));
+  assert.ok(!earned([s('haru-pet', 25, at(1)), s('haru-pet', 25, at(14))]).includes('Comeback'));
+  const fifties = (n) => Array.from({ length: n }, (_, i) => s('haru-pet', 50, at(1 + (i % 20))));
+  assert.ok(earned(fifties(5)).includes('Deep Focus'));
+  assert.ok(!earned(fifties(4)).includes('Deep Focus'));
+  assert.ok(earned(fifties(36)).includes('Soulmate')); // 30 hours
+  assert.ok(!earned(fifties(35)).includes('Soulmate'));
+  assert.ok(earned([], { 'haru-pet': { at: at(1), from: 'pity', number: 1 } }).includes('Pity Princess'));
+});
+
 test('streaks count days in a row, not sessions', () => {
   assert.equal(longestStreak([at(1), at(1, 18), at(2), at(3), at(5), at(6)]), 3);
   assert.equal(longestStreak([]), 0);
