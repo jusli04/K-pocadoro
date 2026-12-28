@@ -5,6 +5,8 @@ import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPer
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { getCompanion, phrase, formatMinutes } from './companion.js';
 import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors } from './ascension.js';
+import { recordPulls } from './cardstats.js';
+import { createViewer } from './viewer.js';
 import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
@@ -79,6 +81,7 @@ function equipButton(card) {
   const on = state.equipped === card.id;
   const label = `${on ? 'Unequip' : 'Equip'} ${card.member.name} ${card.version.label}`;
   return `${on ? '<strong>On timer</strong>' : ''}
+    <button class="view" data-id="${esc(card.id)}" aria-label="${esc(`View ${card.member.name} ${card.version.label}`)}"></button>
     <button class="equip" data-id="${esc(card.id)}" aria-label="${esc(label)}">${on ? 'Unequip' : 'Equip'}</button>`;
 }
 
@@ -299,6 +302,8 @@ const shownFrame = (card) => {
   const stage = Number(state.ascended?.[card.id] ?? 0);
   return Math.min(stage, state.frameChoice?.[card.id] ?? stage);
 };
+const frameHtml = (c) => (shownFrame(c)
+  ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}" style="${frameStyle(c)}"></div>` : '');
 const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
 const frameStyle = (card) => (usesArt(card)
   ? `--art:url('${encodeURI(decodeURI(card.member.frame)).replace(/'/g, '%27')}')`
@@ -417,7 +422,7 @@ function render() {
   $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
     `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
       const n = state.collection[c.id];
-      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n && shownFrame(c) ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}" style="${frameStyle(c)}"></div>` : ''}${n ? equipButton(c) : ''}</div>`
+      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n ? frameHtml(c) : ''}${n ? equipButton(c) : ''}</div>`
         : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
     }).join('')}</div>`).join('')
     || `<p class="none">${owned ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
@@ -496,7 +501,11 @@ $('open').onclick = () => {
   const gotLegendary = ids.some((id) => getCard(id).tier.id === 'legendary');
   const before = state.collection;
   // Save the pull before the animation, so closing the tab can't lose cards.
-  update({ packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary) });
+  const sources = ids.map((id, i) => (state.pity >= PITY_LIMIT && i === ids.length - 1 ? 'pity' : type));
+  update({
+    packs, collection: addCards(before, ids), pity: nextPity(state.pity, gotLegendary),
+    ...recordPulls(state, ids, sources, Date.now()),
+  });
   reveal(type === 'album' ? 'New album' : 'New pack', type, ids, before);
 };
 
@@ -509,19 +518,39 @@ function runRaffle(hobby) {
   const before = state.collection;
   const id = drawFansign(ALL_CARDS, month());
   $('result').textContent = `You won the ${hobby} fansign!`;
-  update({ raffle, collection: addCards(before, [id]) });
+  update({ raffle, collection: addCards(before, [id]), ...recordPulls(state, [id], ['raffle'], Date.now()) });
   reveal('You won the fansign!', null, [id], before);
 }
 
 // One listener for the whole binder, because its cards are redrawn often.
 $('binder').onclick = (e) => {
+  const view = e.target.closest('.view');
+  if (view) return openViewer(view.dataset.id);
   const button = e.target.closest('.equip');
   if (!button) return;
   const { id } = button.dataset;
   update({ equipped: state.equipped === id ? null : id });
-  // Redrawing replaced the button, so give keyboard users their place back.
-  [...$('binder').querySelectorAll('.equip')].find((b) => b.dataset.id === id)?.focus({ preventScroll: true });
+  focusCard('.equip', id);
 };
+
+// Redrawing the binder replaces its buttons, so give keyboard users their place back.
+function focusCard(kind, id) {
+  [...$('binder').querySelectorAll(kind)].find((b) => b.dataset.id === id)?.focus({ preventScroll: true });
+}
+
+const openViewer = createViewer({
+  state: () => state,
+  cards: () => ALL_CARDS,
+  // Only what the binder is showing, in the same order.
+  owned: () => [...$('binder').querySelectorAll('.view')].map((b) => getCard(b.dataset.id)),
+  month,
+  frame: (c) => ({ html: frameHtml(c), stage: shownFrame(c) }),
+  canAscend: (c) => ascensionStatus(c, state).ready,
+  equip: (id) => update({ equipped: id }),
+  saveNote: (id, text) => { state.notes = { ...state.notes, [id]: text }; save(state); },
+  toTimer: () => $('album').scrollIntoView({ block: 'center' }),
+  closed: (id) => focusCard('.view', id),
+});
 
 $('preview').onclick = () => { preview = !preview; render(); };
 $('close').onclick = () => $('reveal').close();

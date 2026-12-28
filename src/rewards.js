@@ -20,19 +20,48 @@ export function rollTier(rng, minIndex = 0) {
   return TIERS.length - 1;
 }
 
+// The cards you'd draw from after rolling a tier, including where an empty
+// tier falls back to.
+function poolFor(available, rolled, minIndex = 0) {
+  const order = [...TIERS.keys()].sort((a, b) =>
+    (a < minIndex) - (b < minIndex) || (a > rolled) - (b > rolled) || Math.abs(a - rolled) - Math.abs(b - rolled));
+  for (const i of order) {
+    const pool = available.filter((c) => c.tier.id === TIERS[i].id);
+    if (pool.length) return pool;
+  }
+  return [];
+}
+
+// How often one group's cards land in each tier, with fallbacks counted.
+export function tierChances(available) {
+  const chances = Object.fromEntries(TIERS.map((t) => [t.id, 0]));
+  TIERS.forEach((t, i) => {
+    const pool = poolFor(available, i);
+    if (pool.length) chances[pool[0].tier.id] += t.chance;
+  });
+  return chances;
+}
+
 // Roll a tier, then pick any card in it. If that tier has no cards right now
 // (out of season, or no photos yet), step down a tier, then try higher ones.
 export function drawCard(cards, rng, month, minIndex = 0) {
   const seasonal = cards.filter((c) => inSeason(c.version, month));
   const available = seasonal.length ? seasonal : cards;
   const rolled = rollTier(rng, minIndex);
-  const order = [...TIERS.keys()].sort((a, b) =>
-    (a > rolled) - (b > rolled) || Math.abs(a - rolled) - Math.abs(b - rolled));
-  for (const i of order) {
-    const pool = available.filter((c) => c.tier.id === TIERS[i].id);
-    if (pool.length) return pool[Math.floor(rng() * pool.length)].id;
-  }
+  const pool = poolFor(available, rolled, minIndex);
+  if (pool.length) return pool[Math.floor(rng() * pool.length)].id;
   throw new Error('The deck has no cards');
+}
+
+// Every group gets the same chance, however many photos it has. Groups that
+// can't give what's promised (like a Legendary) sit that card out.
+export function drawFairly(cards, rng, month, minIndex = 0) {
+  const seasonal = cards.filter((c) => inSeason(c.version, month));
+  const available = seasonal.length ? seasonal : cards;
+  const promised = available.filter((c) => TIERS.indexOf(c.tier) >= minIndex);
+  const groups = [...new Set((promised.length ? promised : available).map((c) => c.member.group))];
+  const group = groups[Math.floor(rng() * groups.length)];
+  return drawCard(available.filter((c) => c.member.group === group), rng, month, minIndex);
 }
 
 export const PITY_LIMIT = 10;
@@ -43,7 +72,7 @@ export function openPack(type, cards, month, rng = Math.random, pity = 0) {
     let minTier = 0; // 0 = Common, so anything can drop
     if (isLast && type === 'album') minTier = 1; // Rare or better
     if (isLast && pity >= PITY_LIMIT) minTier = TIERS.length - 1; // Legendary
-    return drawCard(cards, rng, month, minTier);
+    return drawFairly(cards, rng, month, minTier);
   });
 }
 
