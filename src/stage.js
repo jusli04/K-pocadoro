@@ -82,6 +82,26 @@ function playTrack(audio, bpm, bars, from, step) {
   };
 }
 
+// A small sound for a shout that landed, in the key of the song: two bright
+// notes for Perfect, one for Great, and a soft tap for Good.
+const HITS = { Perfect: { notes: [24, 31], volume: 0.13 }, Great: { notes: [24], volume: 0.09 }, Good: { notes: [12], volume: 0.06 } };
+function hitSound(audio, step, kind) {
+  const { notes, volume } = HITS[kind];
+  notes.forEach((note, i) => {
+    const osc = audio.createOscillator();
+    const level = audio.createGain();
+    const at = audio.currentTime + i * 0.045;
+    osc.type = 'triangle';
+    osc.frequency.value = 220 * 2 ** ((step + note) / 12);
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(volume, at + 0.004);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 0.28);
+    osc.connect(level).connect(audio.destination);
+    osc.start(at);
+    osc.stop(at + 0.3);
+  });
+}
+
 function fanfare(audio) {
   if (!audio) return;
   [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
@@ -160,6 +180,31 @@ async function play(options, words, share) {
     line.className = kind;
     if (!calm()) line.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
   }
+  // The Space button gives a little and sends out a ring, and the word lifts off.
+  function celebrate(kind) {
+    if (useAudio) hitSound(audio, step, kind);
+    const button = lights[3];
+    button.dataset.hit = kind.toLowerCase(); // colours the button, also with reduced motion
+    clearTimeout(button.timer);
+    button.timer = setTimeout(() => delete button.dataset.hit, 260);
+    if (calm()) return;
+    const size = { Perfect: 1.7, Great: 1.4, Good: 1.2 }[kind];
+    button.animate([{ transform: 'scale(.92)' }, { transform: `scale(${1 + (size - 1) / 6})` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    const ring = document.createElement('span');
+    ring.className = `ring ${kind.toLowerCase()}`;
+    button.append(ring);
+    ring.animate([{ transform: 'none', opacity: 0.9 }, { transform: `scale(${size}, ${size * 1.25})`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).finished
+      .then(() => ring.remove(), () => {});
+    const word = $('#s-word');
+    const ghost = document.createElement('span');
+    ghost.className = `ghost ${kind.toLowerCase()}`;
+    ghost.textContent = words[at];
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.top = `${word.offsetTop}px`;
+    word.after(ghost);
+    ghost.animate([{ transform: 'none', opacity: 0.8 }, { transform: `translateY(-34px) scale(${1 + (size - 1) / 5})`, opacity: 0 }], { duration: 380, easing: 'ease-out' }).finished
+      .then(() => ghost.remove(), () => {});
+  }
   function next() {
     at++;
     draw();
@@ -173,6 +218,7 @@ async function play(options, words, share) {
     const timing = judge(off);
     r.timing = timing?.points ?? 0;
     say(timing ? `${timing.name}!` : 'Late', timing ? timing.name.toLowerCase() : 'miss');
+    if (timing) celebrate(timing.name);
     next();
   }
   input.oninput = () => {
