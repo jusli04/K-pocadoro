@@ -29,7 +29,7 @@ export function recordPulls(state, ids, sources, now) {
   return { pulls, pulled };
 }
 
-const dayNumber = (at) => { // counts local days, safe across clock changes
+export const dayNumber = (at) => { // counts local days, safe across clock changes
   const d = new Date(at);
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 };

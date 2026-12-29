@@ -15,6 +15,7 @@ import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
 import { keep, kept, load, save as store } from './storage.js';
+import { startCalendar } from './recap.js';
 import { backupName, makeBackup, readBackup, summarize } from './backup.js';
 
 const $ = (id) => document.getElementById(id);
@@ -573,6 +574,7 @@ function render() {
   for (const s of state.sessions) if (s.at > since) totals[s.hobby] = (totals[s.hobby] ?? 0) + s.minutes;
   const max = Math.max(1, ...Object.values(totals));
   renderBackup();
+  drawCalendar();
   $('week').replaceChildren(...state.hobbies.map((h) => {
     const row = document.createElement('li');
     const name = document.createElement('span');
@@ -725,6 +727,8 @@ function tick() {
   else if (T.isRunning(state.timer)) renderClock();
 }
 await loadLocalDeck();
+
+const drawCalendar = LAB ? () => {} : startCalendar($('week'), { state: () => state, card: getCard });
 
 // ---- Backup and restore. Hidden in the lab, where the progress isn't real. ----
 const day = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });

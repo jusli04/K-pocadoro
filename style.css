@@ -440,3 +440,22 @@ body:has(#album.cyber.final){--pink:#12081f;--on-bg:#f1e6ff}
 .ring.great{border-color:#7df9ff}.ring.good{border-color:#fff;border-width:2px}
 .ghost{position:absolute;left:0;right:0;text-align:center;font:400 clamp(42px,10vw,82px)/1.15 "Dela Gothic One",Impact,sans-serif;color:#ffe45c;pointer-events:none}
 .ghost.great{color:#7df9ff}.ghost.good{color:#fff}
+
+/* Focus calendar and monthly recap (src/recap.js) */
+.calendar{margin-top:46px}.calendar .streak{margin-top:8px}
+.calgrid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:20px 48px;margin-top:20px;align-items:start}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.calhead h3{margin:0;font-size:21px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:14px}
+.days button{position:relative;aspect-ratio:1;min-height:0;padding:4px 6px;border-radius:10px;border-width:1px;border-color:color-mix(in srgb,var(--ink) 35%,var(--paper));font-size:14px;overflow:hidden;display:flex;align-items:flex-start}
+.days button:disabled{opacity:.4}.days button[aria-pressed=true]{border:3px solid var(--ink);padding:2px 4px}
+/* More minutes: taller and stronger. The number stays on plain paper. */
+.days i{position:absolute;inset:auto 0 0;height:0;background:var(--cherry)}
+.l1 i{height:14%!important;opacity:.45}.l2 i{height:28%!important;opacity:.65}.l3 i{height:42%!important;opacity:.85}.l4 i{height:56%!important}
+.daybox h3{margin:6px 0 8px;font-size:21px}.daybox ul{list-style:none;padding:0;margin:10px 0}.daybox p+p{margin-top:6px}
+.daybox li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}.daybox li span{overflow-wrap:anywhere}
+.daybox button{margin-top:20px}
+#recap{width:min(920px,calc(100vw - 24px))}.recapgrid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:32px;align-items:center}
+#recap canvas{width:100%;max-height:82vh;object-fit:contain;display:block}#recap h2{text-align:left;margin-bottom:8px}
+#recap dl{margin:14px 0}#recap dl div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+#recap dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}#recap .row{margin-top:18px}#recap [role=status]{margin-top:8px}
+@media(max-width:760px){.calgrid,.recapgrid{grid-template-columns:minmax(0,1fr)}.days{gap:4px}#recap canvas{max-height:60vh}}
