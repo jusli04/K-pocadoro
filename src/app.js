@@ -490,9 +490,9 @@ $('add').onsubmit = (e) => {
   });
 };
 
-function reveal(title, type, ids, before) {
+function reveal(title, type, ids, before, letter) {
   try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
-  unbox({ title, type, cards: ids.map(getCard), isNew: (c) => !before[c.id], audio });
+  unbox({ title, type, cards: ids.map(getCard), isNew: (c) => !before[c.id], audio, letter });
 }
 
 $('open').onclick = () => {
@@ -511,15 +511,19 @@ $('open').onclick = () => {
 
 function runRaffle(hobby) {
   const { won, raffle } = enterRaffle(state.raffle, hobby);
-  if (!won) {
-    $('result').textContent = `Not this time. You got a pack instead, and your next ${hobby} raffle has a ${winPercent(raffle.losses[hobby])}% chance.`;
-    return update({ raffle, packs: [...state.packs, 'pack'] });
-  }
+  const chance = winPercent(raffle.losses[hobby]);
   const before = state.collection;
-  const id = drawFansign(ALL_CARDS, month());
-  $('result').textContent = `You won the ${hobby} fansign!`;
-  update({ raffle, collection: addCards(before, [id]), ...recordPulls(state, [id], ['raffle'], Date.now()) });
-  reveal('You won the fansign!', null, [id], before);
+  const ids = won ? [drawFansign(ALL_CARDS, month())] : [];
+  // Saved before the envelope opens, so closing it early loses nothing.
+  if (won) update({ raffle, collection: addCards(before, ids), ...recordPulls(state, ids, ['raffle'], Date.now()) });
+  else update({ raffle, packs: [...state.packs, 'pack'] });
+  $('result').textContent = '';
+  // Don't spoil it: the page only says what happened once the envelope is closed.
+  $('reveal').addEventListener('close', () => {
+    $('result').textContent = won ? `You won the ${hobby} fansign!`
+      : `Not this time. You got a pack instead, and your next ${hobby} raffle has a ${chance}% chance.`;
+  }, { once: true });
+  reveal('You won the fansign!', null, ids, before, { hobby, won, chance });
 }
 
 // One listener for the whole binder, because its cards are redrawn often.

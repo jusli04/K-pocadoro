@@ -1,6 +1,6 @@
 // The pack opening: tear the foil, flip the cards one by one, see the full pull.
 // Cards are already saved before this starts, so closing it early loses nothing.
-import { cardFace } from './portrait.js';
+import { cardFace, esc } from './portrait.js';
 import { TIERS } from './cards.js';
 import { signature } from './signature.js';
 
@@ -34,6 +34,7 @@ const CHIMES = {
   rare: [392, 493.88, 587.33],
   epic: [392, 493.88, 587.33, 783.99],
   legendary: [392, 493.88, 587.33, 783.99, 987.77, 1174.66],
+  letter: [293.66, 440], // the envelope opening, the same win or lose
 };
 
 // One soft note, like a kalimba: a warm tone, a quiet overtone that fades
@@ -75,16 +76,17 @@ export function sound(audio, kind) {
   const now = audio.currentTime;
   const gain = audio.createGain();
   gain.connect(audio.destination);
-  if (kind === 'tear') {
+  if (kind === 'tear' || kind === 'paper') {
+    const paper = kind === 'paper';
     const buffer = audio.createBuffer(1, audio.sampleRate * 0.35, audio.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.4 ? 1 : 0.25);
     const noise = audio.createBufferSource();
     const filter = audio.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 2200;
+    filter.type = paper ? 'bandpass' : 'highpass';
+    filter.frequency.value = paper ? 1300 : 2200;
     noise.buffer = buffer;
-    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.setValueAtTime(paper ? 0.12 : 0.16, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
     noise.connect(filter).connect(gain);
     noise.start(now);
@@ -161,11 +163,24 @@ function signer(canvas, name) {
 const PEN = `<svg class="pen" viewBox="0 0 60 200" aria-hidden="true"><path d="M30 200l-7-22h14Z" fill="#ffe27a"/><path d="M20 158h20l-3 21H23Z" fill="#e9e4ee"/>
   <rect x="14" y="30" width="32" height="130" rx="6" fill="#2b1a33"/><rect x="14" y="120" width="32" height="12" fill="#ffe27a"/><rect x="14" y="14" width="32" height="26" rx="9" fill="#ffe27a"/><rect x="20" y="42" width="6" height="74" rx="3" fill="#fff" opacity=".35"/></svg>`;
 
+// The envelope is drawn as layers, so a letter or card can slide out between
+// the back and the front. It looks the same whether you won or not.
+const ENVELOPE = `<span class="env env-back"></span>
+  <span class="env env-front"><svg viewBox="0 0 300 196" aria-hidden="true"><path d="M0 8 150 118 300 8V184q0 12-12 12H12q-12 0-12-12Z" fill="#fff6ea"/><path d="M4 192 126 100M296 192 174 100" stroke="#e6d3b8" stroke-width="2.500"/><path d="M0 8 150 118 300 8" fill="none" stroke="#e6d3b8" stroke-width="2.500"/></svg></span>
+  <span class="env env-top"><span class="flap"><svg viewBox="0 0 300 128" aria-hidden="true"><path d="M6 0H294q8 4 2 10L158 122q-8 7-16 0L4 10Q-2 4 6 0Z" fill="#fffaf2" stroke="#e6d3b8" stroke-width="2.500"/></svg></span>
+  <span class="seal"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 2c7-2 9 4 15 5s10 5 10 11 5 9 3 15-7 7-9 13-7 8-13 8-9 4-15 1-7-8-12-11-7-9-5-15-2-11 3-16 9-3 13-7 6-3 10-4Z" fill="#c4124a"/><circle cx="30" cy="30" r="19" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M30 43C14 31 18 19 25 19c3 0 4.500 2 5 4 .5-2 2-4 5-4 7 0 11 12-5 24Z" fill="#ffd9e6"/></svg></span></span>`;
+
+const letterHtml = ({ hobby, chance }) => `<div class="letter"><div>
+  <b>Dear fan,</b><p>Thank you for entering the ${esc(hobby)} fansign. You weren't picked this time, but your hard work didn't go unnoticed.</p>
+  <p>There's a pack inside for you, and your next ${esc(hobby)} raffle has a <strong>${chance}%</strong> chance.</p><p class="bye">See you next time!</p></div>
+  <span class="mini" aria-hidden="true">${foil('pack')}</span></div>`;
+
 let run = 0; // goes up each opening, so an old animation knows to stop
 let stage;
 
-// type: 'pack', 'album', or null for a raffle prize with no pack to tear.
-export function unbox({ title, type, cards, isNew, audio }) {
+// type: 'pack', 'album', or null for a raffle, which comes in an envelope.
+// letter: for a raffle, { hobby, won, chance }. `cards` is empty if it lost.
+export function unbox({ title, type, cards, isNew, audio, letter }) {
   const me = ++run;
   const active = () => me === run && $('reveal').open;
   const deck = revealOrder(cards);
@@ -181,7 +196,22 @@ export function unbox({ title, type, cards, isNew, audio }) {
     $('pull').before(stage, hint);
   }
 
+  // A raffle that didn't win ends on the letter instead of a card.
+  function readLetter() {
+    if (me !== run) return;
+    run++;
+    if (!stage.querySelector('.letter')) stage.innerHTML = letterHtml(letter);
+    stage.className = 'reading';
+    $('pulltitle').textContent = 'Not this time';
+    $('all').hidden = true;
+    $('close').hidden = false;
+    $('close').textContent = 'Keep the pack';
+    say('');
+    $('close').focus();
+  }
+
   function summary() {
+    if (letter && !letter.won) return readLetter();
     if (me !== run) return;
     run++;
     stage.hidden = true;
@@ -195,7 +225,8 @@ export function unbox({ title, type, cards, isNew, audio }) {
     $('close').focus();
   }
 
-  $('pulltitle').textContent = title;
+  $('pulltitle').textContent = letter ? `${letter.hobby} fansign raffle` : title;
+  $('close').textContent = 'Add to binder';
   $('pull').hidden = $('close').hidden = true;
   stage.hidden = $('all').hidden = false;
   $('all').textContent = 'Skip';
@@ -203,12 +234,13 @@ export function unbox({ title, type, cards, isNew, audio }) {
   $('reveal').showModal();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return summary();
 
-  stage.className = type ? 'sealed' : 'dealt';
+  stage.className = type ? 'sealed' : 'mailed';
   stage.innerHTML = `<span class="flash"></span><div class="stack">${deck.map((c, i) => `
     <button class="flip" data-tier="${c.tier.id}" style="--i:${i};z-index:${deck.length - i}" inert aria-label="Flip card ${i + 1}">
       <span class="inner"><span class="back">poca</span>
       <span class="front full" data-tier="${c.tier.id}" style="--shine:1">${cardFace(c)}<span class="holo-layer"></span></span></span>
     </button>`).join('')}</div>
+    ${letter ? `${letter.won ? '' : letterHtml(letter)}${ENVELOPE}<button class="env env-hit" aria-label="Open the envelope"></button>` : ''}
     ${type ? `<button class="booster ${type}-foil" aria-label="Tear the pack open">
       <span class="body" style="clip-path:${bodyEdge}">${foil(type)}</span>
       <span class="strip torn"><span style="clip-path:${stripEdge}">${foil(type)}</span></span>
@@ -246,12 +278,16 @@ export function unbox({ title, type, cards, isNew, audio }) {
   }
 
   // A raffle win: the member signs a sealed card, then it opens under the ink.
-  async function sign() {
-    const card = deck[0];
+  function sealCard() {
     const button = stage.querySelector('.flip');
     button.classList.add('up', 'signing');
     button.setAttribute('aria-label', 'Your card is being signed');
     button.insertAdjacentHTML('beforeend', `<span class="sheet"><small>Fansign winner</small></span><canvas class="ink"></canvas>${PEN}`);
+  }
+
+  async function sign() {
+    const card = deck[0];
+    const button = stage.querySelector('.flip');
     const canvas = button.querySelector('.ink');
     const pen = button.querySelector('.pen');
     canvas.width = button.offsetWidth * 3;
@@ -288,7 +324,33 @@ export function unbox({ title, type, cards, isNew, audio }) {
     button.onclick = summary;
   }
 
-  if (!type) return sign();
+  // Every raffle result arrives sealed. Tapping it opens the flap, then either
+  // the letter or a signed card slides out.
+  function deliver() {
+    if (letter.won) sealCard();
+    say('A letter came for you. Tap to open it');
+    const hit = stage.querySelector('.env-hit');
+    hit.focus({ preventScroll: true });
+    hit.onclick = async () => {
+      hit.remove();
+      say('');
+      sound(audio, 'paper');
+      stage.classList.add('unsealed');
+      await wait(850); // a moment to wonder
+      if (!active()) return;
+      sound(audio, 'letter');
+      stage.classList.add('out', letter.won ? 'won' : 'lost');
+      if (letter.won) $('pulltitle').textContent = title;
+      await wait(1500);
+      if (!active()) return;
+      stage.querySelectorAll('.env').forEach((part) => part.remove());
+      if (!letter.won) return readLetter();
+      stage.className = 'dealt';
+      sign();
+    };
+  }
+
+  if (!type) return deliver();
 
   const pack = stage.querySelector('.booster');
   const [torn, held] = [stage.querySelector('.torn'), stage.querySelector('.held')];

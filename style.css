@@ -278,3 +278,28 @@ header,.controls,.fansign,.shelf,.weekly{position:relative;z-index:1}
 .titles{list-style:none;margin:-6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:7px}.titles li{background:var(--butter);color:var(--on-butter);border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700}
 .facts .row{flex-wrap:wrap}
 @media(max-width:760px){#viewer{padding:18px}#viewer[open]{grid-template-columns:minmax(0,1fr);gap:20px}}
+
+/* Raffle results arrive in an envelope (src/unboxing.js) */
+.env{position:absolute;left:50%;top:152px;width:300px;height:196px;margin-left:-150px;padding:0;animation:arrive .8s cubic-bezier(.3,1.35,.5,1) both,await 3s ease-in-out .8s infinite}
+.env svg{position:absolute;left:0;top:0;width:100%;display:block}
+.env-back{z-index:1;background:#e9c9a6;border-radius:8px 8px 12px 12px;box-shadow:0 14px 26px #0005}
+.env-front{z-index:3}.env-top{z-index:4}
+.env-hit{z-index:6;background:none;border:0;min-height:0;cursor:pointer}
+.flap{position:absolute;inset:0 0 auto;height:128px;transform-origin:50% 0;transform:perspective(800px) rotateX(0);transition:transform .6s cubic-bezier(.5,0,.3,1) .22s;filter:drop-shadow(0 3px 3px #0002)}
+.seal{position:absolute;left:50%;top:88px;width:62px;height:62px;margin-left:-31px;filter:drop-shadow(0 2px 3px #0004)}
+@keyframes arrive{from{transform:translateY(-420px) rotate(-14deg)}}
+@keyframes await{0%,72%,100%{transform:none}78%{transform:rotate(-2.2deg)}84%{transform:rotate(2.2deg)}90%{transform:rotate(-1.2deg)}}
+.mailed .stack{visibility:hidden}.letter{visibility:hidden}
+.unsealed .env{animation:none}.unsealed .seal{animation:crack .32s ease-in both}@keyframes crack{30%{transform:scale(1.18)}100%{transform:scale(.4) rotate(40deg);opacity:0}}
+.unsealed .flap{transform:perspective(800px) rotateX(180deg)}
+.unsealed .env-top{animation:tuck 0s .52s both}@keyframes tuck{to{z-index:0}}
+.out .stack,.out .letter{visibility:visible;z-index:2}.out .env-top{z-index:0}
+.unsealed .stack,.unsealed .letter{transform:translateY(62px) scale(.5)}
+.out .stack,.out .letter{animation:popout 1.5s cubic-bezier(.35,.9,.4,1) both}
+@keyframes popout{0%{transform:translateY(62px) scale(.5)}42%{transform:translateY(-92px) scale(.56)}100%{transform:none}}
+.out .env{animation:envdrop 1s ease-in .5s both}@keyframes envdrop{to{transform:translateY(330px) rotate(6deg);opacity:0}}
+.won .flash{animation:flash 1.3s ease-out .1s;background:radial-gradient(#fffdf0,#ffe9a6b0 32%,#ffe9a600 66%)}
+.letter{position:absolute;left:50%;top:50%;width:min(330px,100%);min-height:360px;margin-left:calc(min(330px,100%)/-2);margin-top:-190px;padding:26px 24px 20px;display:flex;flex-direction:column;justify-content:space-between;background:repeating-linear-gradient(#fffdf6 0 31px,#f1dfe6 31px 32px);color:#3a2030;border-radius:6px;box-shadow:0 12px 26px #0004;font:700 22px/1.25 Caveat,cursive;text-align:left}
+.letter p{margin-top:9px}.letter strong{color:#c4124a}.letter .bye{margin-right:84px}
+#stage.reading{height:auto;min-height:400px}.reading .letter{visibility:visible;position:relative;left:auto;top:auto;margin:0}
+.mini{position:absolute;right:16px;bottom:-12px;width:66px;height:96px;transform:rotate(9deg);filter:drop-shadow(0 4px 5px #0004)}.mini .foil strong{font-size:10px}.mini .foil small{display:none}
