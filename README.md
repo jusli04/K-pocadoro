@@ -1,47 +1,104 @@
 # Pocadoro
 
-A Pomodoro timer that pays you in photocards. Finish a focus session, earn a
-pack, open it, fill your binder. Every 4th session earns an album with a
-guaranteed Rare or better. All idols are fictional.
+**A focus timer that pays you in photocards.** Finish a study session, tear open
+a pack, and fill a K-pop style binder. The more you study with a card, the
+stronger your bond gets.
 
-## Run it
+### [Try it live](https://jusli04.github.io/K-pocadoro/)
 
-    npm start     # serves the folder; open the address it prints
-    npm test      # needs Node 20 or newer
+No sign-up. To see everything in a minute, set the session length to
+**Demo, 10 seconds**, press Start, then open your pack.
 
-Opening index.html by double-clicking won't work: browsers block JavaScript
-modules on file:// pages.
+| Tear open a pack | Ascend your favorite |
+| :---: | :---: |
+| ![A foil pack being torn open, then three cards flipped one by one](docs/pack.gif) | ![A photocard's old frame bursting into pixels and becoming a new one in golden light](docs/ascension.gif) |
 
-## Use your own photos
+![The timer, with a photocard filling in like sand beside the current card and companion stats](docs/timer.png)
 
-Put them in `cards/local/` and run `npm start`. That folder is git-ignored, so
-the photos stay on your computer. See `cards/local/README.md` for the layout.
+## What it does
 
-## How it's organised
+- **Reveals as you focus.** Equip a card and it fills in grain by grain, like
+  sand, until the timer hits zero. The whole page takes its colors from the card.
+- **Rewards every session.** Each one earns a pack, and every fourth earns an
+  album. There are four rarities, seasonal cards, and a pity system so bad luck
+  runs out.
+- **Fansign raffles.** Sessions on the same hobby earn raffle entries. The
+  result arrives in a sealed envelope, and winners get their card signed.
+- **Companions.** Time with a member raises their level from New friend to Ult
+  bias. At levels 5 and 10, a spare copy lets a card ascend and earn a new frame.
+- **A binder worth looking through.** Pin your top five, tilt cards to catch the
+  light, earn 16 titles, and write a memory note on the back.
+
+| Binder | Card stats |
+| :---: | :---: |
+| ![The binder, with five pinned cards and a row for each group](docs/binder.png) | ![A tilted card beside its levels, stats and titles](docs/card.png) |
+
+## How it's built
+
+Plain HTML, CSS and JavaScript modules. No framework, no build step and no
+runtime dependencies.
+
+- **An accurate timer.** It stores when a session ends instead of counting down,
+  so slowed background tabs and refreshes don't throw it off.
+- **Testable luck.** Game rules are pure functions that take the random source
+  as an input. The pull chance shown on each card is calculated exactly and
+  checked against 40,000 simulated pulls.
+- **Colors from a photo.** K-means clustering in the OKLab color space finds a
+  card's main colors, then text colors are chosen to meet the WCAG 4.5:1
+  contrast ratio.
+- **Signatures drawn live.** Names are written stroke by stroke on a canvas from
+  a single-line font, with slant and flourish seeded by the name.
+- **Sound without files.** Chimes and tearing foil are made with the Web Audio
+  API.
+- **Accessible by default.** It works with a keyboard and turns off motion for
+  people who prefer that.
+
+The [animation lab](https://jusli04.github.io/K-pocadoro/#lab) is the tool used
+to tune the ascension animations. It has playback speed, pause and live sliders.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```
+git clone https://github.com/jusli04/K-pocadoro.git
+cd K-pocadoro
+npm start
+npm test
+```
+
+Open the address `npm start` prints. Opening `index.html` directly won't work,
+because browsers block JavaScript modules on `file://` pages.
+
+### Use your own photocards
+
+Put photos in `cards/local/Group/Member/album/` and restart. Git ignores that
+folder, so your photos stay on your computer. See
+[the guide](cards/local/README.md) for the card types.
+
+## Where things are
 
 | File | Job |
 | --- | --- |
-| src/timer.js | Timer logic, no page access |
-| src/rewards.js | Pack odds and collection, no page access |
-| src/fansign.js | Raffle entries and win chance, no page access |
-| src/signature.js | Turns a name into pen strokes |
-| src/pins.js | Pinned cards and the short binder rows |
-| src/cardstats.js, src/viewer.js | Stats and the big card view |
-| src/cards.js | Members, tiers and card versions |
-| scripts/build-deck.js | Turns your photo folders into a private deck |
-| src/portrait.js | Draws cards as SVG |
-| src/storage.js | Saves to localStorage |
-| src/app.js | Connects everything to the page |
+| `src/timer.js` | Timer logic |
+| `src/rewards.js`, `src/fansign.js` | Pack odds, pity and raffles |
+| `src/companion.js`, `src/ascension.js` | Levels, companions and frames |
+| `src/cardstats.js`, `src/pins.js` | Card stats, titles and pinned cards |
+| `src/palette.js`, `src/reveal.js`, `src/signature.js` | Color themes, sand effect and signatures |
+| `src/cards.js`, `src/portrait.js` | Card list and drawn portraits |
+| `src/unboxing.js`, `src/viewer.js`, `src/lab.js` | Pack opening, big card view and animation lab |
+| `src/storage.js` | Saving progress in the browser |
+| `src/app.js` | Connects everything to the page |
+| `scripts/build-deck.js` | Turns photo folders into a private deck |
 
-## Roadmap
+## What's next
 
-- [x] Pity system: 10 packs without a Legendary guarantees one
-- [x] Fansign raffles: focus sessions earn entries per hobby
-- [ ] Trade duplicates for a card you choose
-- [ ] Streaks and a focus calendar
-- [ ] Accounts, a database, and trading with friends
+- Back up and restore progress, to move between computers
+- A focus calendar and monthly recap
+- Shared study rooms and card trading
 
 ## Credits
 
-Signature letter shapes: Hershey Script Simplex, by Dr. A. V. Hershey of the
-U.S. National Bureau of Standards.
+All idols and groups in this project are fictional. Signature letter shapes are
+from Hershey Script Simplex, by Dr. A. V. Hershey of the U.S. National Bureau of
+Standards.
