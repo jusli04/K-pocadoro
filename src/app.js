@@ -16,6 +16,7 @@ import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
 import { keep, kept, load, save as store } from './storage.js';
 import { startCalendar } from './recap.js';
+import { startFocusMode } from './focusmode.js';
 import { backupName, makeBackup, readBackup, summarize } from './backup.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ const MIN = 60_000;
 const NAMES = { focus: 'Focus', short: 'Short break', long: 'Long break' };
 // The animation lab changes cards and frames freely, so it never saves.
 const LAB = location.hash === '#lab';
+let focusMode; // set up once the deck has loaded
 const save = LAB ? () => {} : store;
 let state = load();
 let audio;
@@ -41,21 +43,6 @@ function update(patch) {
   render();
 }
 
-function chime() {
-  if (!audio) return;
-  [660, 880, 1320].forEach((hz, i) => {
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    const t = audio.currentTime + i * 0.16;
-    osc.frequency.value = hz;
-    gain.gain.setValueAtTime(0.15, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + 0.4);
-  });
-}
-
 // Saved with each session, so stats survive even if the photo is removed later.
 function equippedMember() {
   const card = state.collection[state.equipped] ? getCard(state.equipped) : null;
@@ -64,7 +51,7 @@ function equippedMember() {
 
 function finish() {
   const { mode, durationMs, endsAt } = state.timer;
-  chime();
+  if (audio) bell(audio, mode === 'focus');
   if (mode !== 'focus') {
     $('status').textContent = 'Break over. Ready for the next one?';
     return update({ timer: newTimer('focus') });
@@ -104,7 +91,7 @@ function renderClock() {
   const progress = T.getReveal(t, Date.now());
   drawSand(progress);
   setShine(progress);
-  document.title = T.isRunning(t) ? `${T.formatTime(left)} ${NAMES[t.mode]}` : 'Pocadoro';
+  document.title = T.isRunning(t) ? `${T.formatTime(left)} ${t.mode === 'focus' ? state.hobby : NAMES[t.mode]}` : 'Pocadoro';
 }
 
 // A blank sheet over the card. drawSand() makes its grains see-through one by one.
@@ -583,6 +570,7 @@ function render() {
   const totals = {};
   for (const s of state.sessions) if (s.at > since) totals[s.hobby] = (totals[s.hobby] ?? 0) + s.minutes;
   const max = Math.max(1, ...Object.values(totals));
+  focusMode?.sync();
   renderBackup();
   drawCalendar();
   $('week').replaceChildren(...state.hobbies.map((h) => {
@@ -600,13 +588,14 @@ function render() {
   }));
 }
 
-$('go').onclick = () => {
+function toggleTimer() {
   try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
   const now = Date.now();
   const running = T.isRunning(state.timer);
-  if (!running) $('status').textContent = '';
+  if (!running) { $('status').textContent = ''; focusMode?.started(); }
   update({ timer: running ? T.pause(state.timer, now) : T.start(state.timer, now) });
-};
+}
+$('go').onclick = toggleTimer;
 $('reset').onclick = () => update({ timer: newTimer('focus') });
 $('length').onchange = (e) => {
   state.length = e.target.value;
@@ -738,6 +727,7 @@ function tick() {
 }
 await loadLocalDeck();
 
+if (!LAB) focusMode = startFocusMode({ state: () => state, set: (on) => update({ focusMode: on }), toggle: toggleTimer });
 const drawCalendar = LAB ? () => {} : startCalendar($('week'), { state: () => state, card: getCard });
 
 // ---- Backup and restore. Hidden in the lab, where the progress isn't real. ----

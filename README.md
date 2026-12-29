@@ -27,6 +27,7 @@ No sign-up. To see everything in a minute, set the session length to
 - **Music shows.** After a card's first ascension, focus sessions earn tries at a fanchant round on your break: type each word, then shout it on the fourth beat. Hours of focus count as fan votes, and a win gives the member a dated trophy frame. Three wins earn the Triple Crown.
 - **Companions.** Time with a member raises their level from New friend to Ult
   bias. At levels 5 and 10, a spare copy lets a card ascend and earn a new frame.
+- **Focus mode.** Hides everything but the card and the clock while a session runs, with optional full screen.
 - **Focus calendar.** See each day's hobbies and members, keep a streak that allows a rest day, and save a recap card for the month.
 - **Backups.** Save your progress to a file and restore it on another computer. You see both side by side first, and you can undo it.
 - **A binder worth looking through.** Pin your top five, tilt cards to catch the
@@ -94,6 +95,7 @@ folder, so your photos stay on your computer. See
 | `src/palette.js`, `src/reveal.js`, `src/signature.js` | Color themes, sand effect and signatures |
 | `src/cards.js`, `src/portrait.js` | Card list and drawn portraits |
 | `src/unboxing.js`, `src/viewer.js`, `src/lab.js` | Pack opening, big card view and animation lab |
+| `src/focusmode.js` | Focus mode |
 | `src/calendar.js`, `src/recap.js` | Streaks and monthly numbers, the calendar and the recap card |
 | `src/storage.js`, `src/backup.js` | Saving progress in the browser, and backup files |
 | `src/app.js` | Connects everything to the page |

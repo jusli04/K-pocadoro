@@ -468,3 +468,30 @@ body:has(#album.cyber.final){--pink:#12081f;--on-bg:#f1e6ff}
 .crown{width:min(260px,60vw);overflow:visible;filter:drop-shadow(0 0 26px #ffb020)}
 .crowntext{display:grid;gap:10px;justify-items:center}#show .crowntext h3{margin:0;font-size:32px}#show .crowntext .main{margin-top:12px}
 .crownflash{position:absolute;place-self:start;left:50%;top:32%;translate:-50% -50%;width:900px;aspect-ratio:1;border-radius:50%;opacity:0;background:radial-gradient(closest-side,#fff,#ffe58a 35%,#ffc93300);pointer-events:none}
+
+/* Focus mode (src/focusmode.js): only the card and the clock */
+#album{view-transition-name:card}
+::view-transition-group(card){animation-duration:.6s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+.controls .focusoption{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;cursor:pointer;justify-self:start}
+.focusoption input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--cherry)}.focusoption small{display:block;font-weight:400;font-size:15px;line-height:1.2}
+#focusbar{display:none}
+.focusing :is(header,.controls,#companion,.fansign,.shelf,.weekly){display:none}
+.focusing .stage{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:100svh;padding-block:24px 86px}
+.focusing #album{justify-self:center;width:100%;max-width:max(230px,calc((100svh - 290px)/1.2))}
+.focusing #album:not(.equipped){max-width:max(230px,min(560px,calc(100svh - 150px)))}
+.focusing #album.art{max-width:max(230px,calc((100svh - 330px)/1.2))}
+.focusing #album.onair{max-width:max(230px,calc((100svh - 270px)/1.46))}.focusing #album.onair.crowned{max-width:max(230px,calc((100svh - 270px)/1.57))}
+.focusing #focusbar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;position:fixed;inset:auto 12px 20px;z-index:9;transition:opacity .35s;pointer-events:none}
+.focusing #focusbar button{pointer-events:auto}
+.focusing.idle #focusbar:not(:has(:focus-visible)){opacity:0}.focusing.idle #focusbar:not(:has(:focus-visible)) button{pointer-events:none}
+.focusing.idle,.focusing.idle *{cursor:none}
+html:has(.focusing){overflow:hidden}
+/* The clock and pack row scale with the card, so they fit on short screens */
+.equipped #clock{font-size:clamp(30px,15.2cqw,72px)}
+.equipped #set{gap:min(6px,1.4cqw)}.equipped #set li{font-size:clamp(10.5px,3.4cqw,14px);padding:2px min(8px,2cqw)}
+/* Music show frames are taller, so give them a narrower card on the normal page */
+@media(min-width:621px){
+  body:not(.focusing) #album.onair{max-width:max(250px,calc((100svh - 270px)/1.46))}
+  body:not(.focusing) #album.onair.crowned{max-width:max(250px,calc((100svh - 270px)/1.57))}
+}
