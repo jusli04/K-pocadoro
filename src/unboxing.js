@@ -70,15 +70,15 @@ function pluck(audio, out, hz, at, tap) {
   noise.start(at);
 }
 
-// The end of a timer, played twice so you hear it from across the room. It
-// rises when a session ends and falls when a break is over.
-export function bell(audio, up) {
+// The end of a timer. It rises when a session ends and falls when a break is
+// over. Timers play it twice, so you hear it from across the room.
+export function bell(audio, up, times) {
   const out = audio.createGain();
   out.gain.value = 1.9;
   out.connect(audio.destination);
   const notes = [523.25, 659.25, 783.99, 1046.5]; // C, E, G, C
   if (!up) notes.reverse();
-  for (const again of [0, 1.7]) notes.forEach((hz, i) => pluck(audio, out, hz, audio.currentTime + 0.02 + again + i * 0.2, i === 0));
+  for (let t = 0; t < times; t++) notes.forEach((hz, i) => pluck(audio, out, hz, audio.currentTime + 0.02 + t * 1.7 + i * 0.2, i === 0));
   setTimeout(() => out.disconnect(), 5000);
 }
 

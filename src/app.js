@@ -10,7 +10,7 @@ import { openStage, showCrown } from './stage.js';
 import { cardStats, recordPulls } from './cardstats.js';
 import { SLOTS, emptyPins, highlights, setPin, togglePin } from './pins.js';
 import { createViewer } from './viewer.js';
-import { unbox } from './unboxing.js';
+import { bell, unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
@@ -49,9 +49,14 @@ function equippedMember() {
   return card ? { card: card.id, member: card.member.id, name: card.member.name } : {};
 }
 
+// Sound is a bonus: if it ever fails, the session must still be saved.
+function ring(up, times) {
+  try { if (audio) bell(audio, up, times); } catch (error) { console.warn('No chime:', error); }
+}
+
 function finish() {
   const { mode, durationMs, endsAt } = state.timer;
-  if (audio) bell(audio, mode === 'focus');
+  ring(mode === 'focus', 2);
   if (mode !== 'focus') {
     $('status').textContent = 'Break over. Ready for the next one?';
     return update({ timer: newTimer('focus') });
@@ -406,7 +411,7 @@ ascendButton.onclick = () => {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ceremony(card, final);
   update({ ...changes, ...(firstTime && { stage: addTry(state.stage, card.member.id) }), covered: false, frameChoice: { ...state.frameChoice, [card.id]: changes.ascended[card.id] } });
   $('status').textContent = `${card.member.name} ${card.version.label} ${final ? 'reached the final ascension' : 'ascended'}!`;
-  chime();
+  ring(true, 1);
 };
 
 // Pixels fly in from all over, settle around the edge, then become the frame.
