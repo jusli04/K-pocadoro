@@ -336,15 +336,50 @@ header{min-height:76px}
 #companion .part>ul:first-child{margin-top:0}
 
 /* Cyber frame: a neon glow, and a quick glitch every nine seconds */
-#album.cyber>.pixel-frame{border-width:72px;filter:drop-shadow(0 0 5px var(--neon));animation:glitch 9s steps(1) infinite}
+#album.cyber:not(.art)>.pixel-frame{border-width:72px}
+#album.cyber>.pixel-frame{filter:drop-shadow(0 0 7px var(--neon));animation:glitch 9s steps(1) infinite}
 #album.cyber.ascended-now>.pixel-frame{animation:snap .5s steps(5)}
 #album.cyber.covered>.pixel-frame{animation:none}
-@keyframes glitch{0%,100%{transform:none;filter:drop-shadow(0 0 5px var(--neon))}
+@keyframes glitch{0%,100%{transform:none;filter:drop-shadow(0 0 7px var(--neon))}
   95%{transform:translateX(-4px);filter:drop-shadow(5px 0 0 #ff3df2) drop-shadow(-5px 0 0 #36f1ff)}
   96.5%{transform:translate(3px,-2px);filter:drop-shadow(-4px 0 0 #ff3df2) drop-shadow(4px 0 0 #36f1ff)}
-  98%{transform:none;filter:drop-shadow(0 0 9px var(--neon))}}
+  98%{transform:none;filter:drop-shadow(0 0 13px var(--neon))}}
+#album.cyber:not(.final){box-shadow:10px 10px 0 var(--ink),0 0 44px 8px var(--neon)}
 /* The dark panel behind the clock, with a chrome-coloured readout */
 #album.cyber>:is(.readout,.veil){--paper:#0b0d16;--ink:#e6eeff;color:var(--ink)}
-#album.cyber:not(.covered)>.readout{background:linear-gradient(#171b2b,#0b0d16);border-color:var(--neon,#2f7bff)}
-#album.cyber #clock{text-shadow:0 0 18px color-mix(in srgb,var(--neon,#2f7bff) 75%,transparent)}
+#album.cyber:not(.covered)>.readout{background:linear-gradient(#171b2b,#0b0d16);border-color:var(--neon,#a63dff)}
+#album.cyber #clock{text-shadow:0 0 18px color-mix(in srgb,var(--neon,#a63dff) 75%,transparent)}
 .cyber-frame{inset:-10px;border-width:36px}.big .cyber-frame{inset:-24px;border-width:72px}
+
+/* Dark ending for cyber groups: an eclipse instead of the golden light */
+/* The page goes dark too, so text beside the card stays readable on any palette */
+body:has(#album.cyber.final){--pink:#12081f;--on-bg:#f1e6ff}
+.stage:has(.cyber.final){--void:#08040f;--glowing:#a63dff}
+.stage:has(.cyber.final) .aura{opacity:calc(var(--shine)*min(1,var(--glow,.65)*1.45))}
+.stage:has(.cyber.final.covered) .aura{opacity:.25}
+.stage:has(.cyber.final) .halo{width:160%;height:152%;background:radial-gradient(closest-side,var(--void) 60%,var(--glowing) 71%,#7a22d6a0 77%,#5b1fb840 88%,#5b1fb800)}
+.stage:has(.cyber.final) .beams{background:repeating-conic-gradient(#0000 0 11deg,#7a35c4 12deg 12.5deg,#0000 13deg 27deg,var(--void) 28deg 31deg,#6d22c4 31.5deg 32deg,#0000 33deg 45deg)}
+#album.cyber.final{border-color:var(--void);box-shadow:0 0 0 3px var(--glowing),0 0 60px 14px var(--glowing)}
+.stage:has(.covered) #album.cyber.final{box-shadow:0 0 0 3px #a63dff80,0 0 22px #a63dff80}
+/* A scan line instead of the gleam, falling data instead of rising light */
+.cyber .gleam{inset:-30% 0 auto;width:auto;height:14%;transform:none;background:linear-gradient(#a63dff00,#a63dff30 80%,#d9a6ffb0 98%,#a63dff00);animation:scan var(--gleam-time,6s) linear infinite}
+@keyframes scan{0%,35%{transform:none}100%{transform:translateY(980%)}}
+.cyber .angel i{bottom:auto;top:-30px;scale:1;width:calc(var(--size)*.7);height:calc(var(--size)*3.4);border-radius:0;background:linear-gradient(#a63dff00,#b65cff 60%,#f3e2ff);animation-name:data-fall}
+@keyframes data-fall{0%{transform:none;opacity:0}10%{opacity:.95}80%{opacity:.8}100%{transform:translateY(660px);opacity:0}}
+/* Chrome stars instead of feathers */
+.cyber .angel em{top:22%;width:34px;height:34px;animation:star-blink 5s steps(1) infinite;filter:drop-shadow(0 0 6px var(--glowing))}
+.cyber .angel em:nth-of-type(2){top:62%}.cyber .angel em:nth-of-type(3){top:38%}
+.cyber .angel em svg{display:none}
+.cyber .angel em::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fff 40%,#8d7ab8 50%,#2a1747 62%,#d9a6ff);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%)}
+@keyframes star-blink{0%,100%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1.25)}11%{opacity:.3;transform:translateX(-7px)}14%{opacity:1;transform:none}40%{opacity:.5;transform:translateX(5px)}43%{opacity:1;transform:none}60%{opacity:0}}
+.cyber.final .holo-layer::before{background:linear-gradient(90deg,#a63dff00 8%,#a63dff66 17%,#e9d6ffb0 24%,#ff3df255 31%,#5b1fb866 38%,#a63dff00 46%) 0 0/25% 100%}
+.cyber.final .holo-layer b{background:#e9d6ff}
+.card:has(.cyber-end){filter:drop-shadow(0 0 8px #a63dff) drop-shadow(0 0 2px #d9a6ff)}
+.big[data-stage="2"]:has(.cyber-end){box-shadow:0 0 0 2px #08040f,0 0 50px 12px #a63dff}
+.big[data-stage="2"]:has(.cyber-end) .glare{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#f3e2ff66,#a63dff40 30%,#a63dff00 52%),linear-gradient(115deg,#a63dff00 24%,#a63dff66 38%,#ffffff70 48%,#ff3df255 58%,#a63dff00 74%) var(--mx,50%) var(--my,50%)/260% 260%}
+/* Its ceremony: darkness opens from the centre, then the frame glitches in */
+.stage:has(.cyber.final) .bloom{background:radial-gradient(closest-side,var(--void) 64%,#2b0a5c 72%,var(--glowing) 80%,#e9d6ff 83%,#a63dff70 88%,#a63dff00)}
+#album.cyber.final.ascended-now::after{background:var(--void)}
+#album.cyber.final.ascended-now>.pixel-frame{animation:snap .5s steps(5),boot .9s steps(1)}
+@keyframes boot{0%{clip-path:inset(0 0 82% 0);filter:drop-shadow(12px 0 0 #ff3df2)}15%{clip-path:inset(60% 0 12% 0);filter:drop-shadow(-12px 0 0 #36f1ff)}30%{clip-path:inset(22% 0 40% 0);filter:drop-shadow(9px 0 0 #ff3df2)}
+  45%{clip-path:inset(0);filter:drop-shadow(-8px 0 0 #36f1ff) drop-shadow(8px 0 0 #ff3df2)}65%{clip-path:inset(0 0 30% 0);filter:drop-shadow(5px 0 0 #ff3df2)}80%,100%{clip-path:none;filter:drop-shadow(0 0 16px var(--neon))}}

@@ -190,7 +190,8 @@ holo.className = 'holo-layer';
 holo.innerHTML = [[14, 12], [82, 18], [24, 78], [70, 62], [90, 86], [48, 30]]
   .map(([x, y], i) => `<b style="left:${x}%;top:${y}%;animation-delay:${i * -0.45}s"></b>`).join('');
 // The angelic look for a final-ascension card: rays behind it, then a pearly
-// gleam, feathers and specks of light on the photo. Styles are in style.css.
+// gleam, feathers and specks of light on the photo. Styles are in style.css,
+// which also turns the same pieces into the dark version for cyber groups.
 const FEATHER = '<svg viewBox="0 0 24 60"><path d="M12 58C10 44 2 36 4 20 5 10 9 4 14 1c6 8 7 20 4 31-1 6-4 11-5 16Z" fill="#fffdf6"/><path d="M12.500 58C12 42 11 24 14 5" fill="none" stroke="#e8d6a8" stroke-width="1.200"/><path d="M5 30l7 6M4 21l8 7M18 28l-6 6M19 18l-6 7" stroke="#efe3c4" stroke-width="1"/></svg>';
 const angel = document.createElement('div');
 angel.className = 'angel';
@@ -243,7 +244,7 @@ function renderCover() {
   $('album').classList.toggle('ascended', Boolean(card && shownFrame(card)));
   $('album').classList.toggle('art', Boolean(card && usesArt(card)));
   $('album').classList.toggle('final', Boolean(card && shownFrame(card) === 2));
-  $('album').classList.toggle('cyber', Boolean(card?.member.look === 'cyber' && shownFrame(card) && !usesArt(card)));
+  $('album').classList.toggle('cyber', Boolean(card?.member.look === 'cyber' && shownFrame(card)));
   pixelFrame.style.cssText = card ? frameStyle(card) : '';
   $('album').style.setProperty('--neon', card ? groupColors(card.member).main : '');
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
@@ -319,7 +320,7 @@ const shownFrame = (card) => {
   return Math.min(stage, state.frameChoice?.[card.id] ?? stage);
 };
 const frameHtml = (c) => (shownFrame(c)
-  ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}${c.member.look === 'cyber' && !usesArt(c) ? ' cyber-frame' : ''}" style="${frameStyle(c)}"></div>` : '');
+  ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}${c.member.look === 'cyber' ? `${usesArt(c) ? '' : ' cyber-frame'}${shownFrame(c) === 2 ? ' cyber-end' : ''}` : ''}" style="${frameStyle(c)}"></div>` : '');
 const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
 const frameStyle = (card) => (usesArt(card)
   ? `--art:url('${encodeURI(decodeURI(card.member.frame)).replace(/'/g, '%27')}')`
@@ -353,7 +354,7 @@ async function ceremony(card, final) {
   const me = ++ceremonyRun;
   const album = $('album');
   const { length, pixels: count, size } = final ? CEREMONY.final : CEREMONY.pixel;
-  const colors = [...frameColors(card.member), ...(final ? ['#fff3d6', '#ffc9dc', '#cfc6ff'] : [])];
+  const colors = [...frameColors(card.member), ...(final ? (card.member.look === 'cyber' ? ['#0a0614', '#5b1fb8', '#d9a6ff'] : ['#fff3d6', '#ffc9dc', '#cfc6ff']) : [])];
   album.querySelectorAll('.pixel').forEach((p) => p.remove());
   album.classList.remove('ascended-now');
   album.classList.add('ascending');

@@ -62,7 +62,7 @@ function colorFromName(name) {
 export function groupColors({ group, colors, look }) {
   if (look === 'cyber') {
     const [main, light] = colors ?? [];
-    return { main: main ?? '#2f7bff', light: light ?? '#c6ff3d', dark: '#07080f' }; // electric blue, acid green
+    return { main: main ?? '#a63dff', light: light ?? '#c6ff3d', dark: '#07080f' }; // neon purple, acid green
   }
   if (!colors?.length && GROUP_FRAMES[group]) return GROUP_FRAMES[group];
   const [main, light] = colors?.length ? colors : [colorFromName(group)];
@@ -122,8 +122,8 @@ function cyberArt({ main, light }, final) {
   const N = 64;
   const grid = new Map();
   const put = (x, y, color) => { if (x >= 0 && y >= 0 && x < N && y < N) grid.set(`${x},${y}`, color); };
-  // Lv 10 turns the plain chrome holographic.
-  const metal = (tone, i) => (final ? mix(CHROME[tone], PASTELS[Math.floor(i / 4) % 4], 0.5) : CHROME[tone]);
+  // Lv 10 turns the silver into black chrome that catches the neon.
+  const metal = (tone, i) => (final ? mix(mix(CHROME[tone], INK, tone ? 0.42 : 0), main, i % 16 < 8 ? 0.3 : 0.5) : CHROME[tone]);
   for (let i = 0; i < N; i++) {
     // Dark bands with a thin slanted glare read as polished metal.
     const tones = [3, 1, 2, 4, 3].map((tone, depth) => {
