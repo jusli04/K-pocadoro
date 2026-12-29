@@ -422,3 +422,10 @@ body:has(#album.cyber.final){--pink:#12081f;--on-bg:#f1e6ff}
 .winner .card{position:relative;color:#3d0a22;animation:trophy .7s cubic-bezier(.2,1.5,.4,1) both}@keyframes trophy{from{transform:translateY(60px) scale(.6) rotate(-8deg);opacity:0}}
 .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}.confetti i{position:absolute;top:-20px;width:9px;height:15px}
 @media(max-width:620px){.winner{grid-template-columns:1fr;justify-items:center;text-align:center}.winner .card{width:190px}.winner>div:last-child{justify-items:center}}
+
+/* Backup and restore */
+.backup{margin-top:46px}.backup .row{flex-wrap:wrap;margin-top:16px}.backup button{flex:none}.backup>p{margin-top:8px;max-width:62ch}
+.backup [hidden]{display:none}
+#restorebox table{width:100%;border-collapse:collapse;margin:18px 0}#restorebox :is(th,td){padding:9px 8px;text-align:right;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+#restorebox tr>:first-child{text-align:left;font-weight:400}#restorebox tbody td{font-weight:700;font-variant-numeric:tabular-nums}
+#restorebox p{margin-top:10px}#restorebox .warn{border:2px solid;border-radius:10px;padding:10px 14px}#restorebox .row{margin-top:20px}

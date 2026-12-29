@@ -14,7 +14,8 @@ import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
 import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
-import { load, save as store } from './storage.js';
+import { keep, kept, load, save as store } from './storage.js';
+import { backupName, makeBackup, readBackup, summarize } from './backup.js';
 
 const $ = (id) => document.getElementById(id);
 const MIN = 60_000;
@@ -571,6 +572,7 @@ function render() {
   const totals = {};
   for (const s of state.sessions) if (s.at > since) totals[s.hobby] = (totals[s.hobby] ?? 0) + s.minutes;
   const max = Math.max(1, ...Object.values(totals));
+  renderBackup();
   $('week').replaceChildren(...state.hobbies.map((h) => {
     const row = document.createElement('li');
     const name = document.createElement('span');
@@ -723,6 +725,85 @@ function tick() {
   else if (T.isRunning(state.timer)) renderClock();
 }
 await loadLocalDeck();
+
+// ---- Backup and restore. Hidden in the lab, where the progress isn't real. ----
+const day = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const backupBox = document.createElement('div');
+backupBox.className = 'backup';
+backupBox.innerHTML = `<h2>Your progress</h2><p id="backupinfo"></p>
+  <div class="row"><button id="backup" class="main">Save backup</button><button id="restore">Restore from a file</button><button id="undo">Undo last restore</button></div>
+  <input type="file" id="backupfile" accept=".json,application/json" hidden><p id="backupstatus" role="status"></p>`;
+const restoreBox = document.createElement('dialog');
+restoreBox.id = 'restorebox';
+restoreBox.setAttribute('aria-label', 'Restore your progress');
+if (!LAB) {
+  document.querySelector('.weekly').append(backupBox);
+  document.body.append(restoreBox);
+  $('undo').hidden = !kept('before-restore');
+  $('backup').onclick = () => {
+    const now = Date.now();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([makeBackup(state, now)], { type: 'application/json' }));
+    link.download = backupName(now);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    keep('last-backup', { at: now, sessions: state.sessions.length });
+    $('backupstatus').textContent = `Saved ${link.download} to your downloads. Keep a copy somewhere safe, like a cloud drive.`;
+    renderBackup();
+  };
+  $('restore').onclick = () => $('backupfile').click();
+  $('backupfile').onchange = async (e) => {
+    const [file] = e.target.files;
+    e.target.value = ''; // so the same file can be picked twice
+    if (!file) return;
+    try {
+      const { savedAt, state: saved } = readBackup(await file.text());
+      askRestore(saved, savedAt ? `Backup, ${day(savedAt)}` : 'Backup');
+    } catch (error) { $('backupstatus').textContent = error.message; }
+  };
+  $('undo').onclick = () => {
+    const old = kept('before-restore');
+    if (old) askRestore(readBackup(JSON.stringify(old)).state, 'Before the restore');
+  };
+}
+
+function renderBackup() {
+  if (LAB) return;
+  const last = kept('last-backup');
+  const since = last ? state.sessions.length - last.sessions : 0;
+  $('backupinfo').textContent = !last ? 'Everything you earn is saved in this browser only. A backup file keeps it safe, and moves it to another computer.'
+    : `Last backup: ${day(last.at)}${since > 0 ? `, ${since} ${since === 1 ? 'session' : 'sessions'} ago` : ''}. Photos aren't included, only your progress.`;
+}
+
+// Shows both sets of progress side by side before anything is replaced.
+function askRestore(saved, label) {
+  const mine = summarize(state);
+  const theirs = summarize(saved);
+  const missing = Object.keys(saved.collection).filter((id) => !getCard(id)).length;
+  const row = (name, show) => `<tr><th scope="row">${name}</th><td>${show(mine)}</td><td>${show(theirs)}</td></tr>`;
+  restoreBox.innerHTML = `<h2>Replace your progress?</h2>
+    <table><thead><tr><td></td><th scope="col">This browser</th><th scope="col">${esc(label)}</th></tr></thead><tbody>
+    ${row('Focus time', (s) => formatMinutes(s.minutes))}${row('Sessions', (s) => s.sessions)}${row('Different cards', (s) => s.cards)}
+    ${row('Music show wins', (s) => s.wins)}${row('Latest session', (s) => (s.latest ? day(s.latest) : 'None yet'))}</tbody></table>
+    ${theirs.minutes < mine.minutes ? `<p class="warn"><b>This one has less focus time.</b> You would go back by ${formatMinutes(mine.minutes - theirs.minutes)}.</p>` : ''}
+    ${missing ? `<p>${missing} of its cards ${missing === 1 ? "has no photo" : "have no photos"} on this computer. They stay in your progress and show up once the photos are added.</p>` : ''}
+    ${T.isRunning(state.timer) ? '<p>Your running timer will be reset.</p>' : ''}
+    <p>Your current progress is kept, so you can undo this.</p>
+    <div class="row"><button id="norestore">Cancel</button><button id="dorestore" class="main">Replace my progress</button></div>`;
+  $('norestore').onclick = () => restoreBox.close();
+  $('dorestore').onclick = () => {
+    if (!keep('before-restore', JSON.parse(makeBackup(state, Date.now())))) {
+      restoreBox.close();
+      $('backupstatus').textContent = "This browser couldn't keep a copy of your current progress, so nothing was replaced.";
+      return;
+    }
+    state = { ...saved, timer: null };
+    save(state);
+    location.reload();
+  };
+  restoreBox.showModal();
+  $('norestore').focus();
+}
 const used = VERSIONS.filter((v) => ALL_CARDS.some((c) => c.version === v));
 $('filter').append(...used.map((v) => new Option(v.label, v.id)));
 $('filter').onchange = (e) => { filter = e.target.value; render(); };

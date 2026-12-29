@@ -42,3 +42,16 @@ export function save(state) {
     // Storage blocked (private mode): the app still works for this visit.
   }
 }
+
+// Small extras kept beside the save: when you last backed up, and the progress
+// a restore replaced. Returns whether it worked, since a full browser can refuse.
+export function keep(name, value) {
+  try {
+    if (value === null) localStorage.removeItem(`${KEY}-${name}`);
+    else localStorage.setItem(`${KEY}-${name}`, JSON.stringify(value));
+    return true;
+  } catch { return false; }
+}
+export function kept(name) {
+  try { return JSON.parse(localStorage.getItem(`${KEY}-${name}`)); } catch { return null; }
+}
