@@ -4,7 +4,7 @@
 // Everything is timed against the audio clock, not setTimeout, so the words
 // stay locked to the beat even when the page is busy.
 import { cardFace, esc } from './portrait.js';
-import { judge, LIVE_MAX, liveScore, makeChant, showArt, wordCount } from './shows.js';
+import { CROWN, getShow, judge, LIVE_MAX, liveScore, makeChant, showArt, winDate, wordCount } from './shows.js';
 
 const COUNT_IN = ['5', '6', '7', '8'];
 const LATEST = 0.28; // seconds after the beat that a shout still counts
@@ -102,9 +102,11 @@ function hitSound(audio, step, kind) {
   });
 }
 
-function fanfare(audio) {
+const WIN = [523.25, 659.25, 783.99, 1046.5];
+const CROWNED = [392, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5, 1318.5, 1568];
+function fanfare(audio, notes = WIN) {
   if (!audio) return;
-  [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+  notes.forEach((hz, i) => {
     const osc = audio.createOscillator();
     const level = audio.createGain();
     const at = audio.currentTime + i * 0.11;
@@ -261,7 +263,7 @@ async function play(options, words, share) {
 async function finish(options, live, results) {
   const { card, show, votes, audio, done } = options;
   const { name } = card.member;
-  const { won, score, at, tries } = done(live); // saved first, so closing now loses nothing
+  const { won, score, at, tries, crown } = done(live); // saved first, so closing now loses nothing
   const mine = round;
   const perfect = results.filter((r) => r.timing === 1).length;
   $('#s-main').innerHTML = `<h3>And this week's winner is...</h3><p class="total" id="s-total">0</p>`;
@@ -281,10 +283,10 @@ async function finish(options, live, results) {
   const detail = `<p>${votes.toLocaleString()} fan votes + ${live.toLocaleString()} of ${LIVE_MAX.toLocaleString()} live. ${perfect} of ${results.length} shouts were perfect.</p>`;
   if (won) {
     fanfare(audio);
-    $('#s-main').innerHTML = `<div class="winner"><div class="card">${cardFace(card)}<div class="show-frame">${showArt(show, name, at)}</div></div>
+    $('#s-main').innerHTML = `<div class="winner"><div class="card">${cardFace(card)}<div class="show-frame">${showArt(show, name, at, crown?.at)}</div></div>
         <div><h3>${esc(name)} wins ${esc(show.name)}!</h3><p class="total">${score.toLocaleString()}</p>${detail}
         <p>${options.practice ? 'This was practice, so the frame is just for show.' : `The frame works on all of ${esc(name)}'s cards. Switch it any time in the Frame menu.`}</p>
-        <button class="main" id="s-done">${options.practice ? 'Close' : 'Take the trophy home'}</button></div></div>`;
+        <button class="main" id="s-done">${options.practice ? 'Close' : crown ? 'Claim the Triple Crown' : 'Take the trophy home'}</button></div></div>`;
     if (!calm()) confetti();
   } else {
     $('#s-main').innerHTML = `<h3>${show.target - score < 1000 ? 'So close' : 'Not this week'}, ${esc(name)}!</h3><p class="total">${score.toLocaleString()}</p>
@@ -293,16 +295,69 @@ async function finish(options, live, results) {
       <div class="row">${options.practice || tries ? '<button id="s-again">Try again</button>' : ''}<button class="main" id="s-done">Close</button></div>`;
     if ($('#s-again')) $('#s-again').onclick = () => openStage(options);
   }
-  $('#s-done').onclick = () => dialog.close();
+  $('#s-done').onclick = () => (crown ? showCrown({ card, crown, audio }) : dialog.close());
   $('#s-done').focus();
 }
 
-function confetti() {
+// ---- The Triple Crown ----
+
+const CUP = `<svg viewBox="-50 -60 100 120" aria-hidden="true"><path fill="none" stroke="#d9930a" stroke-width="8" d="M-26-40H-42Q-44-8-18-4M26-40H42Q44-8 18-4"/>
+  <path fill="#ffc933" d="M-28-50H28Q28 0 6 12V26H-6V12Q-28 0-28-50Z"/><path fill="#ffe58a" d="M-28-50H-10Q-10-6-3 12H-6Q-28 0-28-50Z"/><path fill="#d9930a" d="M-20 26H20V36H-20Z"/><path fill="#6b3f00" d="M-28 36H28V52H-28Z"/></svg>`;
+
+// Three trophies fly together and become the crown. crown: { at, shows: [ids] }
+export async function showCrown({ card, crown, audio, practice }) {
+  const mine = ++round;
+  const { name } = card.member;
+  dialog.setAttribute('aria-label', `${name}'s Triple Crown`);
+  dialog.innerHTML = `<header><span class="live">LIVE</span><h2>Triple Crown</h2><button id="s-close" aria-label="Close">&times;</button></header>
+    <div id="s-main" class="crowning"><div class="cups" aria-hidden="true">${crown.shows.map((id) => `<div>${CUP}<span>${esc(getShow(id)?.name ?? 'Music show')}</span></div>`).join('')}</div>
+      <i class="crownflash"></i><svg class="crown" viewBox="-75 -100 150 105" aria-hidden="true">${CROWN}</svg>
+      <div class="crowntext"><h3>${esc(name)} did it!</h3><p>Three shows, one crown. ${winDate(crown.at)}</p>
+      <p>${practice ? 'This is a preview, so nothing is saved.' : `Every music show frame on ${esc(name)}'s cards now wears it.`}</p>
+      <button class="main" id="s-done">${practice ? 'Close' : 'Take the crown home'}</button></div></div>`;
+  $('#s-close').onclick = $('#s-done').onclick = () => dialog.close();
+  if (!dialog.open) dialog.showModal();
+  const cups = [...dialog.querySelectorAll('.cups>div')];
+  const [flash, gold, words] = ['.crownflash', '.crown', '.crowntext'].map($);
+  if (calm()) {
+    $('.cups').remove();
+    fanfare(audio, CROWNED);
+    return $('#s-done').focus();
+  }
+  // Everything after the trophies stays hidden until its turn.
+  for (const part of [gold, words]) part.style.visibility = 'hidden';
+  $('#s-close').focus();
+  cups.forEach((cup, i) => {
+    cup.animate([{ transform: 'translateY(70px) scale(.4)', opacity: 0 }, { transform: 'translateY(-14px) scale(1.12)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
+      { duration: 520, delay: 250 + i * 520, easing: 'ease-out', fill: 'both' });
+    setTimeout(() => { if (mine === round) fanfare(audio, [WIN[i]]); }, 250 + i * 520);
+  });
+  await pause(2500);
+  if (mine !== round) return;
+  const centre = $('.cups').getBoundingClientRect();
+  await Promise.all(cups.map((cup) => {
+    const box = cup.getBoundingClientRect();
+    const x = centre.left + centre.width / 2 - box.left - box.width / 2;
+    cup.querySelector('span').style.visibility = 'hidden';
+    return cup.animate([{ transform: 'none' }, { transform: `translateX(${-x * 0.12}px) scale(1.06)`, offset: 0.35 }, { transform: `translateX(${x}px) scale(.5)` }],
+      { duration: 720, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' }).finished.catch(() => {});
+  }));
+  if (mine !== round) return;
+  $('.cups').style.visibility = 'hidden';
+  gold.style.visibility = words.style.visibility = '';
+  fanfare(audio, CROWNED);
+  confetti(['#ffc933', '#ffe58a', '#fff3c4', '#d9930a', '#ffffff'], 150);
+  flash.animate([{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 900, easing: 'ease-out' });
+  gold.animate([{ transform: 'scale(.2) rotate(-14deg)' }, { transform: 'scale(1.25) rotate(5deg)', offset: 0.55 }, { transform: 'scale(.95)', offset: 0.8 }, { transform: 'none' }], { duration: 800, easing: 'ease-out' });
+  words.animate([{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 350, fill: 'backwards', easing: 'ease-out' });
+  $('#s-done').focus();
+}
+
+function confetti(colors = ['#ff5fa8', '#ffe45c', '#7df9ff', '#a98bff', '#ffffff'], count = 90) {
   const box = document.createElement('div');
   box.className = 'confetti';
   dialog.append(box);
-  const colors = ['#ff5fa8', '#ffe45c', '#7df9ff', '#a98bff', '#ffffff'];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < count; i++) {
     const bit = document.createElement('i');
     bit.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % 5]}`;
     box.append(bit);

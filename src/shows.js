@@ -62,6 +62,14 @@ export function recordRound(stage, memberId, show, votes, live, at) {
   return { won, score, stage: { ...stage, [memberId]: { tries: Math.max(0, now.tries - 1), wins } } };
 }
 
+// The Triple Crown: three different shows won by one member. Returns the date
+// of the third win and the three shows, or null.
+export const CROWN_WINS = 3;
+export function tripleCrown(stage, memberId) {
+  const wins = Object.entries(stage?.[memberId]?.wins ?? {}).map(([id, w]) => ({ id, at: w.at })).sort((a, b) => a.at - b.at);
+  return wins.length < CROWN_WINS ? null : { at: wins[CROWN_WINS - 1].at, shows: wins.slice(0, CROWN_WINS).map((w) => w.id) };
+}
+
 // ---- The chant ----
 
 const CHEERS = ['encore', 'louder', 'shine', 'forever', 'daebak', 'fighting', 'jjang', 'number', 'lucky', 'lets', 'hearts', 'stage', 'saranghae', 'again'];
@@ -131,8 +139,22 @@ function drawnArt({ name, colors: [main, dark, bright] }) {
 }
 const DRAWN = { fill: '#1d1530', nameAt: [350, 1257, 50, 'start', 195], dateAt: [738, 1253, 30, 'end'] };
 
+// A gold crown, 120 wide and 84 tall, with its base at y = 0.
+export const CROWN = `<path fill="#ffc933" d="M-52-14-60-66-30-42 0-84 30-42 60-66 52-14Z"/><path fill="#ffe58a" d="M-52-14-60-66-30-42-26-14Z M0-84 30-42 26-14H0Z"/>
+  <path fill="#d9930a" d="M-52-14H52V0H-52Z"/><circle cx="-60" cy="-68" r="7" fill="#fff3c4"/><circle cy="-86" r="8" fill="#fff3c4"/><circle cx="60" cy="-68" r="7" fill="#fff3c4"/>
+  <path fill="#ff5fa8" d="M0-44 11-31 0-18-11-31Z"/>`;
+
+// Sits on the plate: the crown on a ribbon with the date it was earned.
+function crownBadge(x, bottom, at) {
+  const middle = Math.max(190, Math.min(W - 190, x));
+  return `<g transform="translate(${middle} ${bottom})"><path fill="#a86a00" d="M-182-30H-140V10H-182L-168-10Z M182-30H140V10H182L168-10Z"/>
+    <rect x="-158" y="-40" width="316" height="40" rx="6" fill="#ffd34d" stroke="#8a5600" stroke-width="3"/><g transform="translate(0 -38) scale(.72)" stroke="#8a5600" stroke-width="3" paint-order="stroke">${CROWN}</g>
+    <text y="-12" font-size="23" font-weight="700" text-anchor="middle" fill="#3a2200" font-family="Outfit,system-ui,sans-serif">TRIPLE CROWN ${winDate(at)}</text></g>`;
+}
+
 // The frame with the winner's name and the date on its plate, as inline SVG.
-export function showArt(show, name, at) {
+// `crown` is the date of the member's Triple Crown, if they have one.
+export function showArt(show, name, at, crown) {
   const { fill, nameAt, dateAt } = show.url ? show : DRAWN;
   const text = ([x, y, size, anchor], words, extra) =>
     `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" ${extra}>${esc(words)}</text>`;
@@ -142,5 +164,6 @@ export function showArt(show, name, at) {
     ${show.url ? `<image href="${esc(show.url)}" width="${W}" height="${H}" preserveAspectRatio="none"/>` : drawnArt(show)}
     <g fill="${esc(fill)}" font-family="Outfit,system-ui,sans-serif">
     ${text([x, y, fit, anchor], name.toUpperCase(), 'font-weight="700" font-style="italic" letter-spacing="1"')}
-    ${text(dateAt, winDate(at), 'font-weight="700" letter-spacing="1"')}</g></svg>`;
+    ${text(dateAt, winDate(at), 'font-weight="700" letter-spacing="1"')}</g>
+    ${crown ? crownBadge(anchor === 'middle' ? x : (x + dateAt[0]) / 2, y - size - 8, crown) : ''}</svg>`;
 }

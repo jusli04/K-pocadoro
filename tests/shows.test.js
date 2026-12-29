@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIVE_MAX, MAX_TRIES, SHOWS, addTry, judge, liveScore, makeChant, recordRound, showArt, stageStatus, typeable, wordCount } from '../src/shows.js';
+import { LIVE_MAX, MAX_TRIES, SHOWS, addTry, judge, liveScore, makeChant, recordRound, showArt, stageStatus, tripleCrown, typeable, wordCount } from '../src/shows.js';
 import { getCard } from '../src/cards.js';
 
 const card = getCard('haru-album');
@@ -60,4 +60,14 @@ test('the frame carries the name and the date', () => {
   const art = showArt(SHOWS[0], 'Haru', new Date(2026, 11, 28).getTime());
   assert.match(art, /HARU/);
   assert.match(art, /2026\.12\.28/);
+});
+
+test('three wins with one member earn the Triple Crown, dated by the third', () => {
+  const wins = (...list) => ({ haru: { tries: 0, wins: Object.fromEntries(list.map(([id, at]) => [id, { at, score: 1 }])) } });
+  assert.equal(tripleCrown(undefined, 'haru'), null);
+  assert.equal(tripleCrown(wins(['a', 1], ['b', 2]), 'haru'), null);
+  assert.deepEqual(tripleCrown(wins(['c', 30], ['a', 10], ['d', 40], ['b', 20]), 'haru'), { at: 30, shows: ['a', 'b', 'c'] });
+  assert.equal(tripleCrown(wins(['a', 1], ['b', 2], ['c', 3]), 'seha'), null);
+  assert.match(showArt(SHOWS[0], 'Haru', 0, new Date(2026, 11, 29).getTime()), /TRIPLE CROWN 2026\.12\.29/);
+  assert.doesNotMatch(showArt(SHOWS[0], 'Haru', 0), /TRIPLE/);
 });

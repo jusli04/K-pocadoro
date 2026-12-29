@@ -24,13 +24,13 @@ No sign-up. To see everything in a minute, set the session length to
   runs out.
 - **Fansign raffles.** Sessions on the same hobby earn raffle entries. The
   result arrives in a sealed envelope, and winners get their card signed.
-- **Music shows.** After a card's first ascension, focus sessions earn tries at a fanchant round on your break: type each word, then shout it on the fourth beat. Hours of focus count as fan votes, and a win gives the member a dated trophy frame.
+- **Music shows.** After a card's first ascension, focus sessions earn tries at a fanchant round on your break: type each word, then shout it on the fourth beat. Hours of focus count as fan votes, and a win gives the member a dated trophy frame. Three wins earn the Triple Crown.
 - **Companions.** Time with a member raises their level from New friend to Ult
   bias. At levels 5 and 10, a spare copy lets a card ascend and earn a new frame.
 - **Focus calendar.** See each day's hobbies and members, keep a streak that allows a rest day, and save a recap card for the month.
 - **Backups.** Save your progress to a file and restore it on another computer. You see both side by side first, and you can undo it.
 - **A binder worth looking through.** Pin your top five, tilt cards to catch the
-  light, earn 16 titles, and write a memory note on the back.
+  light, earn 17 titles, and write a memory note on the back.
 
 | Binder | Card stats |
 | :---: | :---: |
@@ -101,7 +101,6 @@ folder, so your photos stay on your computer. See
 
 ## What's next
 
-- A Triple Crown for winning three music shows
 - Shared study rooms and card trading
 
 ## Credits

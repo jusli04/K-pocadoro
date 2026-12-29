@@ -5,8 +5,8 @@ import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPer
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { getCompanion, getLevel, phrase, formatMinutes } from './companion.js';
 import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors, groupColors } from './ascension.js';
-import { addTry, getShow, hoursLeft, LIVE_MAX, recordRound, showArt, SHOWS, stageStatus, winDate } from './shows.js';
-import { openStage } from './stage.js';
+import { addTry, getShow, hoursLeft, LIVE_MAX, CROWN_WINS, recordRound, showArt, SHOWS, stageStatus, tripleCrown, winDate } from './shows.js';
+import { openStage, showCrown } from './stage.js';
 import { cardStats, recordPulls } from './cardstats.js';
 import { SLOTS, emptyPins, highlights, setPin, togglePin } from './pins.js';
 import { createViewer } from './viewer.js';
@@ -258,7 +258,9 @@ function renderCover() {
   pixelFrame.style.cssText = card ? frameStyle(card) : '';
   const trophy = card && showWin(card);
   $('album').classList.toggle('onair', Boolean(trophy));
-  const art = trophy ? showArt(trophy.show, card.member.name, trophy.at) : '';
+  const crown = trophy && tripleCrown(state.stage, card.member.id);
+  $('album').classList.toggle('crowned', Boolean(crown));
+  const art = trophy ? showArt(trophy.show, card.member.name, trophy.at, crown?.at) : '';
   if (art !== showFrame.shown) showFrame.innerHTML = showFrame.shown = art; // only redraw when it changes
   $('album').style.setProperty('--neon', card ? groupColors(card.member).main : '');
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
@@ -348,7 +350,7 @@ const showWin = (card) => {
   const win = show && state.stage?.[card.member.id]?.wins[show.id];
   return win ? { show, at: win.at } : null;
 };
-const trophyHtml = (c, { show, at }) => `<div class="show-frame">${showArt(show, c.member.name, at)}</div>`;
+const trophyHtml = (c, { show, at }) => `<div class="show-frame">${showArt(show, c.member.name, at, tripleCrown(state.stage, c.member.id)?.at)}</div>`;
 const frameHtml = (c) => (showWin(c) ? trophyHtml(c, showWin(c)) : shownFrame(c)
   ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}${c.member.look === 'cyber' ? `${usesArt(c) ? '' : ' cyber-frame'}${shownFrame(c) === 2 ? ' cyber-end' : ''}` : ''}" style="${frameStyle(c)}"></div>` : '');
 const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
@@ -373,7 +375,14 @@ function stageHtml({ next, votes, tries, won }) {
     <div class="meter"><div style="width:${Math.min(100, (votes / next.target) * 100)}%"></div></div>
     <p>${votes.toLocaleString()} fan votes of ${next.target.toLocaleString()}</p>
     ${sure ? '<p>Your votes already cover it. Go and collect your win!</p>' : next.target - votes > LIVE_MAX ? `<p>${hoursLeft(votes, next)} more together until it's winnable</p>` : ''}
+    ${won.length && won.length < CROWN_WINS ? `<p>${won.length} of ${CROWN_WINS} wins toward the Triple Crown</p>` : ''}
     ${help}</div>`;
+}
+
+// The lab uses this to replay the Triple Crown ending.
+function playCrown(card, crown) {
+  try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
+  showCrown({ card, crown, audio, practice: true });
 }
 
 companion.onclick = (e) => { if (e.target.id === 'perform') perform(getCard(state.equipped)); };
@@ -396,7 +405,8 @@ function perform(card, practice) {
       const result = recordRound(state.stage, card.member.id, show, votes, live, at);
       update({ stage: result.stage, ...(result.won && { covered: false, frameChoice: { ...state.frameChoice, [card.id]: show.id } }) });
       $('status').textContent = result.won ? `${card.member.name} won ${show.name}!` : '';
-      return { ...result, at, tries: result.stage[card.member.id].tries };
+      const wins = Object.keys(result.stage[card.member.id].wins).length;
+      return { ...result, at, tries: result.stage[card.member.id].tries, crown: result.won && wins === CROWN_WINS ? tripleCrown(result.stage, card.member.id) : null };
     },
   });
 }
@@ -827,5 +837,5 @@ document.addEventListener('visibilitychange', tick);
 addEventListener('hashchange', () => { if (LAB || location.hash === '#lab') location.reload(); });
 if (LAB) {
   const { startLab } = await import('./lab.js');
-  startLab({ album: $('album'), cards: ALL_CARDS, equipped: state.equipped, collection: state.collection, update, ceremony, CEREMONY, shows: SHOWS, perform });
+  startLab({ album: $('album'), cards: ALL_CARDS, equipped: state.equipped, collection: state.collection, update, ceremony, CEREMONY, shows: SHOWS, perform, playCrown });
 }

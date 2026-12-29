@@ -18,7 +18,7 @@ const SLIDERS = [
   ['gleamTime', 'Angelic gleam: every', 2, 15, 0.5, 's'],
 ];
 
-export function startLab({ album, cards, equipped, collection, update, ceremony, CEREMONY, shows, perform }) {
+export function startLab({ album, cards, equipped, collection, update, ceremony, CEREMONY, shows, perform, playCrown }) {
   const start = cards.find((c) => c.id === equipped) ?? cards.find((c) => c.member.frame) ?? cards[0];
   let card = start;
   let stage = 2;
@@ -46,7 +46,7 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
   <label for="lab-card">Card</label><select id="lab-card"></select>
   <div class="row"><button class="play" data-play="1">Play pixel frame</button><button class="play" data-play="2">Play final frame</button>
   </div><label for="lab-show">Music show</label><select id="lab-show">${shows.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
-  <div class="row"><button class="play" id="lab-wear">Try the frame on</button><button class="play" id="lab-perform">Practice the chant</button></div>
+  <div class="row"><button class="play" id="lab-wear">Try the frame on</button><button class="play" id="lab-perform">Practice the chant</button><button class="play" id="lab-crown">Play the Triple Crown</button></div>
   <div class="row"><button id="lab-pause">Pause</button><button id="lab-reset">Reset sliders</button></div>
   ${SLIDERS.map(([id, label, min, max, step]) => `<label for="lab-${id}">${label} <output id="out-${id}"></output></label>
     <input type="range" id="lab-${id}" min="${min}" max="${max}" step="${step}">`).join('')}
@@ -85,10 +85,14 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
   }
 
   // Dresses the card in a music show frame, dated today.
-  function wear() {
+  function wear(crowned = false) {
     pose(1);
     const id = $('show').value;
-    update({ stage: { [card.member.id]: { tries: 0, wins: { [id]: { at: Date.now(), score: 0 } } } }, frameChoice: { [card.id]: id } });
+    // The chosen show, plus two more for the crown
+    const won = crowned ? [id, ...shows.map((s) => s.id).filter((other) => other !== id).slice(0, 2)] : [id];
+    const wins = Object.fromEntries(won.map((show) => [show, { at: Date.now(), score: 0 }]));
+    update({ stage: { [card.member.id]: { tries: 0, wins } }, frameChoice: { [card.id]: id } });
+    return { at: Date.now(), shows: won };
   }
 
   function play(next) {
@@ -104,6 +108,7 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
     const { play: next } = e.target.dataset;
     if (next) play(Number(next));
     if (e.target === $('wear')) wear();
+    if (e.target === $('crown')) playCrown(card, wear(true));
     if (e.target === $('perform')) perform(card, shows.find((s) => s.id === $('show').value));
     if (e.target === $('pause')) { paused = !paused; show(); }
     if (e.target === $('reset')) {

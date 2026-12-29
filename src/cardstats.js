@@ -1,4 +1,5 @@
 // Everything the big card view shows about one card. Pure logic, no page access.
+import { tripleCrown } from './shows.js';
 import { getLevel, rankMembers } from './companion.js';
 import { inSeason } from './cards.js';
 import { tierChances } from './rewards.js';
@@ -74,6 +75,7 @@ const TITLES = [
   ['Pity Princess', 'Get your first copy from the pity guarantee', (x) => x.pull?.from === 'pity'],
   ['Ascended', 'Ascend this card', (x) => x.stage >= 1],
   ['Divine', 'Reach the final ascension', (x) => x.stage >= 2],
+  ['Triple Crown', 'Win three music shows with this member', (x) => x.crowned],
 ];
 
 // The chance that any single card you pull is exactly this one.
@@ -103,6 +105,7 @@ export function cardStats(card, state, cards, month) {
   const facts = {
     sessions, hobbies,
     copies: collection[card.id] ?? 0,
+    crowned: Boolean(tripleCrown(state.stage, card.member.id)),
     stage: Number(ascended[card.id] ?? 0),
     pull: pulls[card.id] ?? null,
     streak: longestStreak(times),

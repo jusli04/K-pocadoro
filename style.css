@@ -459,3 +459,12 @@ body:has(#album.cyber.final){--pink:#12081f;--on-bg:#f1e6ff}
 #recap dl{margin:14px 0}#recap dl div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}
 #recap dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}#recap .row{margin-top:18px}#recap [role=status]{margin-top:8px}
 @media(max-width:760px){.calgrid,.recapgrid{grid-template-columns:minmax(0,1fr)}.days{gap:4px}#recap canvas{max-height:60vh}}
+
+/* The Triple Crown */
+#album.onair.crowned .readout{padding-bottom:36%}
+.crowning{position:relative;min-height:400px!important}
+.cups{display:flex;justify-content:center;gap:clamp(12px,5vw,52px);position:absolute;inset:0;align-items:center}
+.cups>div{width:clamp(80px,22vw,140px);display:grid;gap:10px;justify-items:center;font-weight:700;line-height:1.25}.cups svg{width:100%;filter:drop-shadow(0 0 16px #ffb02088)}
+.crown{width:min(260px,60vw);overflow:visible;filter:drop-shadow(0 0 26px #ffb020)}
+.crowntext{display:grid;gap:10px;justify-items:center}#show .crowntext h3{margin:0;font-size:32px}#show .crowntext .main{margin-top:12px}
+.crownflash{position:absolute;place-self:start;left:50%;top:32%;translate:-50% -50%;width:900px;aspect-ratio:1;border-radius:50%;opacity:0;background:radial-gradient(closest-side,#fff,#ffe58a 35%,#ffc93300);pointer-events:none}
