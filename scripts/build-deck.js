@@ -32,10 +32,19 @@ const frameLook = (dir) => {
   return { ...(colors.length && { colors }), ...(/\bcyber\b/i.test(text) && { look: 'cyber' }) };
 };
 
+// Your own music show frames live in _shows, listed in order in shows.json.
+const SHOWS = '_shows';
+export function readShows(root, urlBase = 'cards/local') {
+  const list = join(root, SHOWS, 'shows.json');
+  if (!existsSync(list)) return [];
+  return JSON.parse(readFileSync(list, 'utf8').replace(/^\uFEFF/, '')).filter((show) => existsSync(join(root, SHOWS, show.file)))
+    .map(({ file, ...show }) => ({ ...show, url: `${urlBase}/${SHOWS}/${encodeURIComponent(file)}` }));
+}
+
 export function buildDeck(root, urlBase = 'cards/local') {
   const members = [];
   const skipped = [];
-  for (const group of folders(root)) {
+  for (const group of folders(root).filter((name) => name !== SHOWS)) {
     const look = frameLook(join(root, group));
     for (const name of folders(join(root, group))) {
       const images = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
@@ -74,7 +83,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { members, skipped } = existsSync(root) ? buildDeck(root) : { members: [], skipped: [] };
   for (const s of skipped) console.log(`Skipped ${s}: no jpg, png, webp or gif inside`);
   if (members.length) {
-    writeFileSync(out, JSON.stringify({ members }, null, 2));
+    const shows = readShows(root);
+    writeFileSync(out, JSON.stringify({ members, ...(shows.length && { shows }) }, null, 2));
+    if (shows.length) console.log(`Music shows: ${shows.map((s) => s.name).join(', ')}`);
     console.log(`Private deck: ${members.length} members, ${members.reduce((n, m) => n + m.photos.length, 0)} cards`);
   } else {
     rmSync(out, { force: true });

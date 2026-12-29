@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { packForSession, rollTier, drawCard, openPack, addCards, nextPity } from '../src/rewards.js';
+import { drawFairly, packForSession, rollTier, drawCard, openPack, addCards, nextPity } from '../src/rewards.js';
 import { ALL_CARDS, TIERS, getCard } from '../src/cards.js';
 
 const DEC = 12;
@@ -31,6 +31,25 @@ test('a deck with one kind of photo still works', () => {
 test('the last album card is never common', () => {
   assert.equal(getCard(openPack('album', ALL_CARDS, DEC, () => 0).at(-1)).tier.id, 'rare');
   assert.equal(getCard(openPack('pack', ALL_CARDS, DEC, () => 0).at(-1)).tier.id, 'common');
+});
+
+// A small and a big group, like the start of a new collection.
+const lopsided = ALL_CARDS.filter((c) => c.member.group === 'Velvet Orbit'
+  || (c.member.id === 'rion' && ['album', 'selfie'].includes(c.version.id)));
+
+test('a small group drops as often as a big one', () => {
+  let small = 0;
+  for (let i = 0; i < 1000; i++) {
+    let first = true; // the first roll picks the group, spread evenly here
+    const rng = () => { if (first) { first = false; return i / 1000; } return 0.3; };
+    if (drawFairly(lopsided, rng, DEC).startsWith('rion')) small++;
+  }
+  assert.equal(small, 500);
+});
+
+test('pity still gives a Legendary when some groups have none', () => {
+  for (const roll of [0, 0.5, 0.99])
+    assert.equal(getCard(openPack('pack', lopsided, DEC, () => roll, 10).at(-1)).tier.id, 'legendary');
 });
 
 test('addCards counts duplicates without changing the original', () => {

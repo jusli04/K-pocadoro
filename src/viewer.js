@@ -2,13 +2,14 @@
 import { cardFace, esc } from './portrait.js';
 import { cardStats } from './cardstats.js';
 import { formatMinutes } from './companion.js';
+import { SHOWS, winDate } from './shows.js';
 
 const TILT = 13; // degrees at the edge of the card
 const NOTE_LENGTH = 90;
 const SOURCES = { pack: 'a pack', album: 'an album', pity: 'the pity guarantee', raffle: 'a fansign raffle' };
 const date = (at) => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-// app: { state(), cards(), owned(), month(), frame(card), equip(id), pin(id), togglePin(id), saveNote(id, text), toTimer() }
+// app: { state(), cards(), owned(), month(), frame(card), wins(card), equip(id), pin(id), togglePin(id), saveNote(id, text), toTimer() }
 export function createViewer(app) {
   const dialog = document.createElement('dialog');
   dialog.id = 'viewer';
@@ -59,6 +60,8 @@ export function createViewer(app) {
       ${meter('This card', s.cardLevel.number, s.cardLevel.progress, s.cardLevel.minutesLeft)}
       ${meter(`${name}, all cards`, s.memberLevel.number, s.memberLevel.progress, s.memberLevel.minutesLeft)}
       <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${app.wins(card).length ? `<p><b>Music show wins</b> ${app.wins(card).length} of ${SHOWS.length}</p>
+      <ul class="titles">${app.wins(card).map(({ show, at }) => `<li>${esc(show.name)} <small>${winDate(at)}</small></li>`).join('')}</ul>` : ''}
       <p><b>Titles</b> ${s.titles.length} of ${s.titleCount}</p>
       ${s.titles.length ? `<ul class="titles">${s.titles.map((t) => `<li title="${t.how}">${t.name}</li>`).join('')}</ul>` : ''}
       ${s.nextTitle ? `<small>Next: ${s.nextTitle.name}. ${s.nextTitle.how}.</small>` : ''}`;

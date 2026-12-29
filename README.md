@@ -24,6 +24,7 @@ No sign-up. To see everything in a minute, set the session length to
   runs out.
 - **Fansign raffles.** Sessions on the same hobby earn raffle entries. The
   result arrives in a sealed envelope, and winners get their card signed.
+- **Music shows.** After a card's first ascension, focus sessions earn tries at a fanchant round on your break: type each word, then shout it on the fourth beat. Hours of focus count as fan votes, and a win gives the member a dated trophy frame.
 - **Companions.** Time with a member raises their level from New friend to Ult
   bias. At levels 5 and 10, a spare copy lets a card ascend and earn a new frame.
 - **A binder worth looking through.** Pin your top five, tilt cards to catch the
@@ -48,6 +49,7 @@ runtime dependencies.
   contrast ratio.
 - **Signatures drawn live.** Names are written stroke by stroke on a canvas from
   a single-line font, with slant and flourish seeded by the name.
+- **Typing in time with music.** The backing track is scheduled on the Web Audio clock, and every key press is judged against that same clock, so the words can't drift from the beat.
 - **Sound without files.** Chimes and tearing foil are made with the Web Audio
   API.
 - **Accessible by default.** It works with a keyboard and turns off motion for
@@ -83,6 +85,7 @@ folder, so your photos stay on your computer. See
 | `src/timer.js` | Timer logic |
 | `src/rewards.js`, `src/fansign.js` | Pack odds, pity and raffles |
 | `src/companion.js`, `src/ascension.js` | Levels, companions and frames |
+| `src/shows.js`, `src/stage.js` | Music show rules and frames, and the fanchant round |
 | `src/cardstats.js`, `src/pins.js` | Card stats, titles and pinned cards |
 | `src/palette.js`, `src/reveal.js`, `src/signature.js` | Color themes, sand effect and signatures |
 | `src/cards.js`, `src/portrait.js` | Card list and drawn portraits |

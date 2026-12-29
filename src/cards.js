@@ -1,6 +1,8 @@
 // Every idol and group here is invented. Add your own to MEMBERS and the
 // binder grows by itself.
 
+import { useShows } from './shows.js';
+
 // TIERS set the odds. Chances should add up to 1.
 export const TIERS = [
   { id: 'common', label: 'Common', chance: 0.7 },
@@ -16,8 +18,8 @@ export const VERSIONS = [
   { id: 'album', label: 'Album', tier: 'common', words: ['album', 'standard', 'normal'] },
   { id: 'selfie', label: 'Selfie', tier: 'rare', words: ['selfie', 'instagram', 'insta', 'ig', 'holo'] },
   { id: 'pet', label: 'Plushie', tier: 'rare', words: ['pet', 'plushie', 'plush'] },
-  { id: 'winter', label: 'Winter', tier: 'epic', months: [12, 1, 2], words: ['winter', 'christmas', 'xmas', 'holiday'] },
   { id: 'concept', label: 'Concept', tier: 'rare', words: ['concept', 'rare'] },
+  { id: 'winter', label: 'Winter', tier: 'epic', months: [12, 1, 2], words: ['winter', 'christmas', 'xmas', 'holiday'] },
   { id: 'summer', label: 'Summer', tier: 'epic', months: [6, 7, 8], words: ['summer', 'beach'] },
   { id: 'fansign', label: 'Fansign', tier: 'legendary', words: ['fansign', 'signed'] },
 ];
@@ -59,10 +61,11 @@ export async function loadLocalDeck() {
   try {
     const res = await fetch('cards/local/deck.json', { cache: 'no-store' });
     if (!res.ok) return;
-    const { members } = await res.json();
+    const { members, shows } = await res.json();
     if (!members?.length || !members.every((m) => Array.isArray(m.photos))) return;
     MEMBERS = members;
     ALL_CARDS = toCards(members);
+    if (shows?.length) useShows(shows);
   } catch {
     // No private deck: keep the default one.
   }

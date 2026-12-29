@@ -5,6 +5,8 @@ import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPer
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { getCompanion, getLevel, phrase, formatMinutes } from './companion.js';
 import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors, groupColors } from './ascension.js';
+import { addTry, getShow, hoursLeft, LIVE_MAX, recordRound, showArt, SHOWS, stageStatus, winDate } from './shows.js';
+import { openStage } from './stage.js';
 import { cardStats, recordPulls } from './cardstats.js';
 import { SLOTS, emptyPins, highlights, setPin, togglePin } from './pins.js';
 import { createViewer } from './viewer.js';
@@ -68,11 +70,17 @@ function finish() {
   const finished = state.finished + 1;
   const pack = packForSession(finished);
   const minutes = Math.floor(durationMs / MIN); // demo sessions log 0
-  $('status').textContent = `Session done. You earned ${pack === 'album' ? 'an album' : 'a pack'}${minutes >= MIN_MINUTES ? ` and a ${state.hobby} fansign entry` : ''}.`;
+  // A session with a member whose card has ascended also earns a music show try.
+  const partner = minutes ? equippedMember().member : null;
+  const stageOpen = partner && stageStatus({ id: partner }, ALL_CARDS, state);
+  const earnsTry = Boolean(stageOpen?.open && stageOpen.next);
+  const earned = [pack === 'album' ? 'an album' : 'a pack', minutes >= MIN_MINUTES && `a ${state.hobby} fansign entry`, earnsTry && 'a music show try'].filter(Boolean);
+  $('status').textContent = `Session done. You earned ${earned.length > 1 ? `${earned.slice(0, -1).join(', ')} and ${earned.at(-1)}` : earned[0]}.`;
   update({
     finished,
     raffle: addEntry(state.raffle, state.hobby, minutes),
     packs: [...state.packs, pack],
+    ...(earnsTry && { stage: addTry(state.stage, partner) }),
     sessions: minutes ? [...state.sessions, { hobby: state.hobby, minutes, at: endsAt, ...equippedMember() }] : state.sessions,
     timer: newTimer(pack === 'album' ? 'long' : 'short'),
   });
@@ -246,6 +254,10 @@ function renderCover() {
   $('album').classList.toggle('final', Boolean(card && shownFrame(card) === 2));
   $('album').classList.toggle('cyber', Boolean(card?.member.look === 'cyber' && shownFrame(card)));
   pixelFrame.style.cssText = card ? frameStyle(card) : '';
+  const trophy = card && showWin(card);
+  $('album').classList.toggle('onair', Boolean(trophy));
+  const art = trophy ? showArt(trophy.show, card.member.name, trophy.at) : '';
+  if (art !== showFrame.shown) showFrame.innerHTML = showFrame.shown = art; // only redraw when it changes
   $('album').style.setProperty('--neon', card ? groupColors(card.member).main : '');
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
@@ -285,17 +297,23 @@ function renderCompanion() {
   const status = equipped && ascensionStatus(equipped, state);
   const same = Boolean(c && equipped && c.id === equipped.member.id);
   let html = '';
+  let canPerform = false;
 
   if (status) {
     const { cardLevel } = cardStats(equipped, state, ALL_CARDS, month());
     const shown = shownFrame(equipped);
+    const shows = stageStatus(equipped.member, ALL_CARDS, state);
+    const trophy = showWin(equipped);
+    canPerform = shows.open && Boolean(shows.next) && shows.tries > 0 && state.timer.mode !== 'focus';
     html += `<div class="part">${personHtml(same ? 'With your companion' : 'Now with', equipped.member.name, status.minutes, equipped)}
       <div class="ascend"><b>${equipped.version.label} card, Lv ${cardLevel.number}</b>
       ${status.needs === null ? '<p>Fully ascended</p>' : `<p>${status.stage ? 'Final ascension' : 'Ascends'} at member Lv ${status.needs}${status.level >= status.needs ? ', reached' : ''}</p>
       <p>${status.copies >= COPIES_NEEDED ? `Spare copy ready (you have ${status.copies})` : 'Needs 1 spare copy of this card'}</p>
       ${status.ready ? `<p><b>${T.isRunning(state.timer) ? 'Ready when this session ends' : 'Press Ascend on the card'}</b> (${status.copies} copies to ${status.copies - 1})</p>` : ''}`}
-      ${status.stage ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
-        .map((label, i) => `<option value="${i}" ${i === shown ? 'selected' : ''}>${label}</option>`).join('')}</select>` : ''}</div></div>`;
+      ${status.stage || shows.won.length ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
+        .map((label, i) => `<option value="${i}" ${!trophy && i === shown ? 'selected' : ''}>${label}</option>`).join('')}
+        ${shows.won.map(({ show, at }) => `<option value="${esc(show.id)}" ${trophy?.show === show ? 'selected' : ''}>${esc(show.name)}, ${winDate(at)}</option>`).join('')}</select>` : ''}</div></div>
+      ${shows.open ? stageHtml(shows) : ''}`;
   }
   if (c) {
     html += `<div class="part">${same ? '' : personHtml('Companion', c.name, c.minutes, getCard(c.card))}
@@ -304,7 +322,7 @@ function renderCompanion() {
     html += `<div class="part"><h2><small>Companion</small></h2><p>${equipped ? 'Finish' : 'Equip a card and finish'} a session of 15 minutes or more to meet yours.</p></div>`;
   }
   companion.innerHTML = html;
-  companion.classList.toggle('ready', Boolean(status?.ready));
+  companion.classList.toggle('ready', Boolean(status?.ready || canPerform));
   // Waits until the timer stops, so it never distracts you mid-session.
   ascendButton.hidden = !status?.ready || T.isRunning(state.timer);
 }
@@ -313,13 +331,23 @@ function renderCompanion() {
 const pixelFrame = document.createElement('div');
 pixelFrame.className = 'pixel-frame';
 $('album').append(pixelFrame);
+const showFrame = document.createElement('div');
+showFrame.className = 'show-frame';
+$('album').append(showFrame);
 
 // Which frame a card shows: 0 none, 1 pixel, 2 final. Newest unless you chose.
+// A music show frame replaces both: showWin() finds it, and this returns 0.
 const shownFrame = (card) => {
   const stage = Number(state.ascended?.[card.id] ?? 0);
-  return Math.min(stage, state.frameChoice?.[card.id] ?? stage);
+  return showWin(card) ? 0 : Math.min(stage, Number(state.frameChoice?.[card.id] ?? stage) || 0);
 };
-const frameHtml = (c) => (shownFrame(c)
+const showWin = (card) => {
+  const show = getShow(state.frameChoice?.[card.id]);
+  const win = show && state.stage?.[card.member.id]?.wins[show.id];
+  return win ? { show, at: win.at } : null;
+};
+const trophyHtml = (c, { show, at }) => `<div class="show-frame">${showArt(show, c.member.name, at)}</div>`;
+const frameHtml = (c) => (showWin(c) ? trophyHtml(c, showWin(c)) : shownFrame(c)
   ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}${c.member.look === 'cyber' ? `${usesArt(c) ? '' : ' cyber-frame'}${shownFrame(c) === 2 ? ' cyber-end' : ''}` : ''}" style="${frameStyle(c)}"></div>` : '');
 const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
 const frameStyle = (card) => (usesArt(card)
@@ -328,16 +356,56 @@ const frameStyle = (card) => (usesArt(card)
 
 companion.onchange = (e) => {
   if (e.target.id !== 'framepick') return;
-  update({ frameChoice: { ...state.frameChoice, [state.equipped]: Number(e.target.value) } });
+  update({ frameChoice: { ...state.frameChoice, [state.equipped]: getShow(e.target.value) ? e.target.value : Number(e.target.value) } });
   $('framepick').focus();
 };
+
+// The music show part of the panel: the next show, and when you can perform.
+function stageHtml({ next, votes, tries, won }) {
+  if (!next) return `<div class="part"><h2><small>Music shows</small></h2><p>All ${won.length} shows won. That's a sweep!</p></div>`;
+  const ready = tries > 0 && state.timer.mode !== 'focus';
+  const sure = votes >= next.target;
+  const help = ready ? `<button id="perform" class="main">Go on stage (${tries} ${tries === 1 ? 'try' : 'tries'})</button>`
+    : `<p>${tries ? 'Perform on your next break.' : 'Your next focus session together earns a try.'}</p>`;
+  return `<div class="part"><h2><small>Next music show</small> ${esc(next.name)}</h2>
+    <div class="meter"><div style="width:${Math.min(100, (votes / next.target) * 100)}%"></div></div>
+    <p>${votes.toLocaleString()} fan votes of ${next.target.toLocaleString()}</p>
+    ${sure ? '<p>Your votes already cover it. Go and collect your win!</p>' : next.target - votes > LIVE_MAX ? `<p>${hoursLeft(votes, next)} more together until it's winnable</p>` : ''}
+    ${help}</div>`;
+}
+
+companion.onclick = (e) => { if (e.target.id === 'perform') perform(getCard(state.equipped)); };
+
+function perform(card, practice) {
+  try { audio ??= new AudioContext(); audio.resume(); } catch { /* no sound, no problem */ }
+  const { next, votes } = stageStatus(card.member, ALL_CARDS, state);
+  const show = practice ?? next;
+  if (!show) return;
+  openStage({
+    card, show, audio, practice: Boolean(practice), step: SHOWS.indexOf(show),
+    votes: practice ? Math.round(show.target - LIVE_MAX * 0.7) : votes,
+    group: [...new Set(ALL_CARDS.filter((c) => c.member.group === card.member.group).map((c) => c.member.name))],
+    done(live) {
+      const at = Date.now();
+      if (practice) {
+        const score = Math.round(show.target - LIVE_MAX * 0.7) + live;
+        return { won: score >= show.target, score, at, tries: 0 };
+      }
+      const result = recordRound(state.stage, card.member.id, show, votes, live, at);
+      update({ stage: result.stage, ...(result.won && { covered: false, frameChoice: { ...state.frameChoice, [card.id]: show.id } }) });
+      $('status').textContent = result.won ? `${card.member.name} won ${show.name}!` : '';
+      return { ...result, at, tries: result.stage[card.member.id].tries };
+    },
+  });
+}
 
 ascendButton.onclick = () => {
   const card = getCard(state.equipped);
   const changes = ascend(card, state); // saved first, so closing the tab loses nothing
   const final = changes.ascended[card.id] === 2;
+  const firstTime = !stageStatus(card.member, ALL_CARDS, state).open; // opens the music shows, with a try to start
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ceremony(card, final);
-  update({ ...changes, covered: false, frameChoice: { ...state.frameChoice, [card.id]: changes.ascended[card.id] } });
+  update({ ...changes, ...(firstTime && { stage: addTry(state.stage, card.member.id) }), covered: false, frameChoice: { ...state.frameChoice, [card.id]: changes.ascended[card.id] } });
   $('status').textContent = `${card.member.name} ${card.version.label} ${final ? 'reached the final ascension' : 'ascended'}!`;
   chime();
 };
@@ -639,6 +707,7 @@ const openViewer = createViewer({
   togglePin: (id) => { const pins = togglePin(pinIds(), id); if (pins) update({ pins }); },
   month,
   frame: (c) => ({ html: frameHtml(c), stage: shownFrame(c) }),
+  wins: (c) => stageStatus(c.member, ALL_CARDS, state).won,
   canAscend: (c) => ascensionStatus(c, state).ready,
   equip: (id) => update({ equipped: id }),
   saveNote: (id, text) => { state.notes = { ...state.notes, [id]: text }; save(state); },
@@ -673,5 +742,5 @@ document.addEventListener('visibilitychange', tick);
 addEventListener('hashchange', () => { if (LAB || location.hash === '#lab') location.reload(); });
 if (LAB) {
   const { startLab } = await import('./lab.js');
-  startLab({ album: $('album'), cards: ALL_CARDS, equipped: state.equipped, collection: state.collection, update, ceremony, CEREMONY });
+  startLab({ album: $('album'), cards: ALL_CARDS, equipped: state.equipped, collection: state.collection, update, ceremony, CEREMONY, shows: SHOWS, perform });
 }

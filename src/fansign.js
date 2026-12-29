@@ -1,6 +1,6 @@
 // Fansign raffles: pure logic, no page access.
 // `raffle` looks like { entries: { Study: 3 }, losses: { Study: 1 } }
-import { drawCard } from './rewards.js';
+import { drawFairly } from './rewards.js';
 import { TIERS } from './cards.js';
 
 export const MIN_MINUTES = 25; // shorter sessions don't earn an entry
@@ -38,5 +38,5 @@ export function enterRaffle(raffle, hobby, rng = Math.random) {
 // A deck with no fansign photos gives its best tier instead.
 export function drawFansign(cards, month, rng = Math.random) {
   const fansigns = cards.filter((c) => c.version.id === 'fansign');
-  return drawCard(fansigns.length ? fansigns : cards, rng, month, TIERS.length - 1);
+  return drawFairly(fansigns.length ? fansigns : cards, rng, month, TIERS.length - 1);
 }

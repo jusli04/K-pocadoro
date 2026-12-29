@@ -1,0 +1,269 @@
+// The fanchant round: a word per bar. Type it, then shout it with Space on the
+// fourth beat. The rules and scoring are in shows.js.
+//
+// Everything is timed against the audio clock, not setTimeout, so the words
+// stay locked to the beat even when the page is busy.
+import { cardFace, esc } from './portrait.js';
+import { judge, LIVE_MAX, liveScore, makeChant, showArt, wordCount } from './shows.js';
+
+const COUNT_IN = ['5', '6', '7', '8'];
+const LATEST = 0.28; // seconds after the beat that a shout still counts
+
+const dialog = document.createElement('dialog');
+dialog.id = 'show';
+document.body.append(dialog);
+const $ = (q) => dialog.querySelector(q);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let round = 0; // goes up whenever a round ends, so old loops stop themselves
+let hush = () => {};
+dialog.addEventListener('close', () => { round++; hush(); });
+
+// ---- The backing track, made from scratch: drums, bass, chords and a crowd ----
+const CHORDS = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]]; // semitones from the key
+function playTrack(audio, bpm, bars, from, step) {
+  const master = audio.createGain();
+  master.gain.value = 0.5;
+  master.connect(audio.destination);
+  const beat = 60 / bpm;
+  const root = 220 * 2 ** (step / 12); // each show is in a higher key
+  const hz = (semitones) => root * 2 ** (semitones / 12);
+  const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  noise.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
+
+  function tone(type, start, length, frequency, volume, cutoff = 4000, drop) {
+    const osc = audio.createOscillator();
+    const level = audio.createGain();
+    const soften = audio.createBiquadFilter();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, start);
+    if (drop) osc.frequency.exponentialRampToValueAtTime(drop, start + length * 0.6);
+    soften.frequency.value = cutoff;
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.exponentialRampToValueAtTime(volume, start + 0.006);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(soften).connect(level).connect(master);
+    osc.start(start);
+    osc.stop(start + length + 0.02);
+  }
+  function hiss(start, length, volume, frequency, type = 'highpass') {
+    const source = audio.createBufferSource();
+    const level = audio.createGain();
+    const shape = audio.createBiquadFilter();
+    source.buffer = noise;
+    shape.type = type;
+    shape.frequency.value = frequency;
+    level.gain.setValueAtTime(volume, start);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(shape).connect(level).connect(master);
+    source.start(start, Math.random() * 0.5, length);
+  }
+
+  for (let i = 0; i < 4; i++) tone('square', from + i * beat, 0.08, hz(i === 3 ? 24 : 12), 0.08); // count-in
+  for (let bar = 0; bar < bars; bar++) {
+    const chord = CHORDS[bar % 4];
+    const start = from + (4 + bar * 4) * beat;
+    for (const n of chord) tone('triangle', start, beat * 3.6, hz(n), 0.07, 1400);
+    for (let i = 0; i < 8; i++) {
+      const at = start + (i * beat) / 2;
+      hiss(at, 0.04, i % 2 ? 0.09 : 0.05, 8000);
+      tone('sawtooth', at, beat * 0.42, hz(chord[0] - 24), 0.14, 420);
+      tone('square', at, 0.12, hz(chord[(i * 2) % 3] + 12), 0.022, 2600);
+    }
+    for (const i of [0, 2]) tone('sine', start + i * beat, 0.28, 150, 0.6, 4000, 42);
+    hiss(start + beat, 0.16, 0.24, 1800);
+    hiss(start + 3 * beat, 0.34, 0.34, 1100, 'bandpass'); // the crowd shouts on beat 4
+    hiss(start + 3 * beat, 0.16, 0.24, 1800);
+  }
+  return () => {
+    master.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+    setTimeout(() => master.disconnect(), 400);
+  };
+}
+
+function fanfare(audio) {
+  if (!audio) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+    const osc = audio.createOscillator();
+    const level = audio.createGain();
+    const at = audio.currentTime + i * 0.11;
+    osc.type = 'triangle';
+    osc.frequency.value = hz;
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(0.16, at + 0.01);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 1.3);
+    osc.connect(level).connect(audio.destination);
+    osc.start(at);
+    osc.stop(at + 1.4);
+  });
+}
+
+// ---- The round ----
+
+// { card, show, votes, step, group, audio, practice, done(live) -> { won, score, at } }
+export function openStage(options) {
+  const { card, show, votes, group } = options;
+  const { name } = card.member;
+  const words = makeChant({ name, group: card.member.group, members: group }, wordCount(show.bpm));
+  const share = (score) => `${Math.min(100, (score / show.target) * 100)}%`;
+  dialog.setAttribute('aria-label', `${show.name}, ${name}'s stage`);
+  dialog.innerHTML = `<header><span class="live">LIVE</span><h2>${esc(show.name)}</h2><button id="s-close" aria-label="Leave the stage">&times;</button></header>
+    <div class="score"><div class="bar"><i style="width:${share(votes)}"></i><i class="now"></i></div>
+      <p><span><b>${votes.toLocaleString()}</b> fan votes</span><span><b id="s-live">0</b> live score</span><span>Needs <b>${show.target.toLocaleString()}</b></span></p></div>
+    <div id="s-main"><h3>${esc(name)}'s fanchant</h3>
+      <ol><li>Type the word on screen.</li><li>Press <kbd>Space</kbd> on the <b>4th beat</b> to shout it.</li></ol>
+      <p>${words.length} words at ${show.bpm} BPM, about 30 seconds. Capital letters don't matter, and you can start typing early.</p>
+      ${options.practice ? '<p>Practice only. Nothing is saved.</p>' : '<p>Leaving before the end keeps your try.</p>'}
+      <button class="main" id="s-go">Start</button></div>`;
+  $('#s-close').onclick = () => dialog.close();
+  $('#s-go').onclick = () => play(options, words, share);
+  if (!dialog.open) dialog.showModal();
+  $('#s-go').focus();
+}
+
+async function play(options, words, share) {
+  const { show, votes, audio, step } = options;
+  const me = ++round;
+  const beat = 60 / show.bpm;
+  const useAudio = audio?.state === 'running';
+  // What you hear now left the computer a moment ago, so allow for that delay.
+  const clock = () => (useAudio ? audio.currentTime - (audio.outputLatency || 0) : performance.now() / 1000);
+  const from = (useAudio ? audio.currentTime : clock()) + 0.35;
+  hush();
+  hush = useAudio ? playTrack(audio, show.bpm, words.length, from, step) : () => {};
+
+  $('#s-main').innerHTML = `<p id="s-word" aria-live="off"></p><p id="s-next"></p>
+    <div class="beats"><i></i><i></i><i></i><i>Space</i></div>
+    <p id="s-judge" aria-hidden="true"></p>
+    <input id="s-type" aria-label="Type the chant, then press Space on beat four" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+  const input = $('#s-type');
+  const lights = [...dialog.querySelectorAll('.beats i')];
+  const results = words.map((w) => ({ typed: 0, length: w.length, timing: 0 }));
+  let at = 0;
+  const shoutTime = (i) => from + (4 + i * 4 + 3) * beat;
+
+  function draw() {
+    const word = words[at] ?? '';
+    const { typed } = results[at] ?? { typed: 0 };
+    $('#s-word').innerHTML = `<b>${word.slice(0, typed)}</b>${word.slice(typed)}`;
+    $('#s-word').classList.toggle('ready', typed === word.length);
+    $('#s-next').textContent = words[at + 1] ? `Next: ${words[at + 1]}` : 'Last one!';
+    // Words still to come count as zero, so the score only ever goes up.
+    const live = liveScore(results);
+    $('#s-live').textContent = live.toLocaleString();
+    $('.now').style.width = `calc(${share(votes + live)} - ${share(votes)})`;
+  }
+  function say(text, kind) {
+    const line = $('#s-judge');
+    line.textContent = text;
+    line.className = kind;
+    if (!calm()) line.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  }
+  function next() {
+    at++;
+    draw();
+  }
+  function shout() {
+    const r = results[at];
+    if (!r) return;
+    const off = clock() - shoutTime(at);
+    if (off < -LATEST) return; // far too early: let them try again
+    if (r.typed < r.length) return say('Finish the word!', 'miss');
+    const timing = judge(off);
+    r.timing = timing?.points ?? 0;
+    say(timing ? `${timing.name}!` : 'Late', timing ? timing.name.toLowerCase() : 'miss');
+    next();
+  }
+  input.oninput = () => {
+    for (const key of input.value.toLowerCase()) {
+      const r = results[at];
+      if (!r) break;
+      if (key === ' ') shout();
+      else if (key === words[at][r.typed]) { r.typed++; draw(); }
+      else if (!calm()) $('#s-word').animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, {}], { duration: 120 });
+    }
+    input.value = '';
+  };
+  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); shout(); } };
+  dialog.onclick = () => { if (me === round) input.focus(); }; // clicking around must not lose the keyboard
+  input.focus();
+  draw();
+
+  await new Promise((finished) => {
+    (function frame() {
+      if (me !== round) return;
+      const now = clock();
+      const count = Math.floor((now - from) / beat); // beats since the count-in began
+      lights.forEach((light, i) => light.classList.toggle('on', count >= 0 && count % 4 === i));
+      if (count < 4) {
+        $('#s-judge').textContent = COUNT_IN[count] ?? '';
+      } else if ($('#s-judge').textContent === '8') $('#s-judge').textContent = '';
+      if (at < words.length && now > shoutTime(at) + LATEST) { say('Missed the beat', 'miss'); next(); }
+      if (now > shoutTime(words.length - 1) + 1.4 * beat) return finished();
+      requestAnimationFrame(frame);
+    }());
+  });
+  if (me !== round) return;
+  dialog.onclick = null;
+  round++;
+  finish(options, liveScore(results), results);
+}
+
+// ---- The result ----
+
+async function finish(options, live, results) {
+  const { card, show, votes, audio, done } = options;
+  const { name } = card.member;
+  const { won, score, at, tries } = done(live); // saved first, so closing now loses nothing
+  const mine = round;
+  const perfect = results.filter((r) => r.timing === 1).length;
+  $('#s-main').innerHTML = `<h3>And this week's winner is...</h3><p class="total" id="s-total">0</p>`;
+  if (!calm()) {
+    const start = performance.now();
+    await new Promise((finished) => {
+      (function count(now) {
+        if (mine !== round) return;
+        const p = Math.max(0, Math.min(1, (now - start) / 1700));
+        $('#s-total').textContent = Math.round(score * (1 - (1 - p) ** 3)).toLocaleString();
+        if (p < 1) requestAnimationFrame(count); else finished();
+      }(start));
+    });
+    await pause(500);
+    if (mine !== round) return;
+  }
+  const detail = `<p>${votes.toLocaleString()} fan votes + ${live.toLocaleString()} of ${LIVE_MAX.toLocaleString()} live. ${perfect} of ${results.length} shouts were perfect.</p>`;
+  if (won) {
+    fanfare(audio);
+    $('#s-main').innerHTML = `<div class="winner"><div class="card">${cardFace(card)}<div class="show-frame">${showArt(show, name, at)}</div></div>
+        <div><h3>${esc(name)} wins ${esc(show.name)}!</h3><p class="total">${score.toLocaleString()}</p>${detail}
+        <p>${options.practice ? 'This was practice, so the frame is just for show.' : `The frame works on all of ${esc(name)}'s cards. Switch it any time in the Frame menu.`}</p>
+        <button class="main" id="s-done">${options.practice ? 'Close' : 'Take the trophy home'}</button></div></div>`;
+    if (!calm()) confetti();
+  } else {
+    $('#s-main').innerHTML = `<h3>${show.target - score < 1000 ? 'So close' : 'Not this week'}, ${esc(name)}!</h3><p class="total">${score.toLocaleString()}</p>
+      <p>${(show.target - score).toLocaleString()} short of the win.</p>${detail}
+      <p>${options.practice ? '' : `You lost nothing but the try. ${tries ? `${tries} left.` : 'Your next focus session together earns another.'}`} Every hour together adds 200 fan votes.</p>
+      <div class="row">${options.practice || tries ? '<button id="s-again">Try again</button>' : ''}<button class="main" id="s-done">Close</button></div>`;
+    if ($('#s-again')) $('#s-again').onclick = () => openStage(options);
+  }
+  $('#s-done').onclick = () => dialog.close();
+  $('#s-done').focus();
+}
+
+function confetti() {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  dialog.append(box);
+  const colors = ['#ff5fa8', '#ffe45c', '#7df9ff', '#a98bff', '#ffffff'];
+  for (let i = 0; i < 90; i++) {
+    const bit = document.createElement('i');
+    bit.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % 5]}`;
+    box.append(bit);
+    bit.animate([
+      { transform: 'translateY(-30px)', opacity: 1 },
+      { transform: `translate(${Math.random() * 160 - 80}px,760px) rotate(${Math.random() * 1400 - 700}deg)`, opacity: 0.9 },
+    ], { duration: 2400 + Math.random() * 2200, delay: Math.random() * 900, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 5600);
+}

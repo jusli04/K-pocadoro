@@ -1,6 +1,7 @@
 // Animation lab: open localhost:3000/#lab to replay and tune the frame
 // animations. Nothing done here is saved. Remove #lab to go back to the app.
 import { createTimer } from './timer.js';
+import { esc } from './portrait.js';
 
 const SLIDERS = [
   // id, label, min, max, step, unit
@@ -17,7 +18,7 @@ const SLIDERS = [
   ['gleamTime', 'Angelic gleam: every', 2, 15, 0.5, 's'],
 ];
 
-export function startLab({ album, cards, equipped, collection, update, ceremony, CEREMONY }) {
+export function startLab({ album, cards, equipped, collection, update, ceremony, CEREMONY, shows, perform }) {
   const start = cards.find((c) => c.id === equipped) ?? cards.find((c) => c.member.frame) ?? cards[0];
   let card = start;
   let stage = 2;
@@ -44,7 +45,9 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
   <h2>Animation lab</h2><p>Nothing here is saved.</p>
   <label for="lab-card">Card</label><select id="lab-card"></select>
   <div class="row"><button class="play" data-play="1">Play pixel frame</button><button class="play" data-play="2">Play final frame</button>
-  <button id="lab-pause">Pause</button><button id="lab-reset">Reset sliders</button></div>
+  </div><label for="lab-show">Music show</label><select id="lab-show">${shows.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
+  <div class="row"><button class="play" id="lab-wear">Try the frame on</button><button class="play" id="lab-perform">Practice the chant</button></div>
+  <div class="row"><button id="lab-pause">Pause</button><button id="lab-reset">Reset sliders</button></div>
   ${SLIDERS.map(([id, label, min, max, step]) => `<label for="lab-${id}">${label} <output id="out-${id}"></output></label>
     <input type="range" id="lab-${id}" min="${min}" max="${max}" step="${step}">`).join('')}
   <label class="check"><input type="checkbox" id="lab-holo" checked> Moving shine on the photo</label>
@@ -81,6 +84,13 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
     });
   }
 
+  // Dresses the card in a music show frame, dated today.
+  function wear() {
+    pose(1);
+    const id = $('show').value;
+    update({ stage: { [card.member.id]: { tries: 0, wins: { [id]: { at: Date.now(), score: 0 } } } }, frameChoice: { [card.id]: id } });
+  }
+
   function play(next) {
     stage = next;
     paused = false;
@@ -93,6 +103,8 @@ export function startLab({ album, cards, equipped, collection, update, ceremony,
   panel.addEventListener('click', (e) => {
     const { play: next } = e.target.dataset;
     if (next) play(Number(next));
+    if (e.target === $('wear')) wear();
+    if (e.target === $('perform')) perform(card, shows.find((s) => s.id === $('show').value));
     if (e.target === $('pause')) { paused = !paused; show(); }
     if (e.target === $('reset')) {
       Object.assign(values, defaults.values);

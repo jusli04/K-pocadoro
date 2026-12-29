@@ -38,5 +38,8 @@ Every photo becomes its own card. The first word of the file name sets the kind:
 - `color.txt` in a group's folder sets its Lv 5 pixel frame. Write one hex color,
   like `#7a5cff`, or two: blocks, then highlights. Without it, the group gets a
   color from its name. Add the word `cyber` for the chrome look with stars.
+- `_shows/` holds your own music show frames, 800 x 1310 with a see-through
+  middle. `shows.json` lists up to six in the order you win them, with the
+  spots for the name and date.
 - `frame.webp` or `frame.png` in a member's folder is their Lv 10 frame. In the
   group's folder, it is shared by every member. Use a see-through middle.

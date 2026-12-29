@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildDeck, versionOf } from '../scripts/build-deck.js';
+import { buildDeck, readShows, versionOf } from '../scripts/build-deck.js';
 import { migrate } from '../src/storage.js';
 
 test('file names decide the version', () => {
@@ -78,5 +78,16 @@ test('color.txt sets the group frame colors', () => {
     assert.equal(buildDeck(root).members.find((m) => m.group === 'Chrome').look, 'cyber');
     const colors = Object.fromEntries(buildDeck(root).members.map((m) => [m.group, m.colors]));
     assert.deepEqual(colors, { Chrome: undefined, Plain: undefined, Colored: ['#7a5cff', '#B8FFF0'], Notepad: ['#ff8fc7'] });
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test('_shows adds your own music show frames, and is not a group', () => {
+  const root = mkdtempSync(join(tmpdir(), 'deck-'));
+  try {
+    mkdirSync(join(root, '_shows'));
+    writeFileSync(join(root, '_shows', 'one.webp'), '');
+    writeFileSync(join(root, '_shows', 'shows.json'), JSON.stringify([{ id: 'one', name: 'One', file: 'one.webp' }, { id: 'gone', name: 'Gone', file: 'gone.webp' }]));
+    assert.deepEqual(buildDeck(root), { members: [], skipped: [] });
+    assert.deepEqual(readShows(root), [{ id: 'one', name: 'One', url: 'cards/local/_shows/one.webp' }]);
   } finally { rmSync(root, { recursive: true }); }
 });

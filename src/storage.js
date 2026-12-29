@@ -10,6 +10,7 @@ export const DEFAULT_STATE = {
   collection: {},
   equipped: null, // id of the card shown behind the timer
   sessions: [], // { hobby, minutes, at }
+  stage: {}, // music shows, per member: { tries, wins: { show: { at, score } } }
   hobbies: ['Study', 'Coding', 'Drawing'],
   hobby: 'Study',
   draft: '',
