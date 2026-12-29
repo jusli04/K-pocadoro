@@ -3,9 +3,10 @@ import * as T from './timer.js';
 import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_SET } from './rewards.js';
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
-import { getCompanion, phrase, formatMinutes } from './companion.js';
+import { getCompanion, getLevel, phrase, formatMinutes } from './companion.js';
 import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors } from './ascension.js';
-import { recordPulls } from './cardstats.js';
+import { cardStats, recordPulls } from './cardstats.js';
+import { SLOTS, emptyPins, highlights, setPin, togglePin } from './pins.js';
 import { createViewer } from './viewer.js';
 import { unbox } from './unboxing.js';
 import { cardFace, esc, picture } from './portrait.js';
@@ -203,11 +204,14 @@ $('album').before(aura);
 const bloom = document.createElement('div');
 bloom.className = 'bloom';
 $('album').after(bloom);
-new ResizeObserver(() => { // the card hides anything outside it, so the rays sit behind it
+const followCard = new ResizeObserver(() => { // the card hides anything outside it, so the rays sit behind it
   const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = $('album');
   aura.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   bloom.style.cssText = `left:${x + w / 2}px;top:${y + h / 2}px`;
-}).observe($('album'));
+  document.querySelector('.stage').style.setProperty('--card-top', `${y}px`); // the companion lines up with it
+});
+followCard.observe($('album'));
+followCard.observe(document.querySelector('.stage')); // it also moves when the window changes height
 
 const frame = document.createElement('div');
 frame.className = 'holo-frame';
@@ -252,7 +256,7 @@ function renderCover() {
 const companion = document.createElement('aside');
 companion.id = 'companion';
 companion.tabIndex = 0; // so keyboard users can bring it to full opacity too
-companion.setAttribute('aria-label', 'Your companion');
+companion.setAttribute('aria-label', 'Current card and companion');
 document.querySelector('.stage').append(companion);
 
 // Sits on the photo itself, so you're looking at the card when it ascends.
@@ -262,29 +266,39 @@ ascendButton.textContent = 'Ascend';
 ascendButton.hidden = true;
 $('album').append(ascendButton);
 
+// One person in the panel: photo, member level and progress. The current card
+// and the companion both use it, so they carry the same weight.
+function personHtml(title, name, minutes, card) {
+  const level = getLevel(minutes);
+  return `<h2><small>${title}</small> ${esc(name)}</h2>
+    <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>Lv ${level.number}, ${level.name}</b>${formatMinutes(minutes)} together</p></div>
+    <div class="meter"><div style="width:${level.progress * 100}%"></div></div>
+    <p>${level.next ? `${formatMinutes(level.minutesLeft)} until Lv ${level.number + 1}, ${level.next}` : 'Highest level reached'}</p>`;
+}
+
 function renderCompanion() {
   const c = getCompanion(state.sessions);
   const equipped = state.collection[state.equipped] ? getCard(state.equipped) : null;
-  let html = '<h2>Companion</h2><p>Equip a card and finish a session of 15 minutes or more to meet yours.</p>';
-  if (c) {
-    const card = getCard(c.card);
-    const { level } = c;
-    html = `<h2>Companion: ${esc(c.name)}</h2>
-    <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>Lv ${level.number}, ${level.name}</b>${formatMinutes(c.minutes)} together</p></div>
-    <div class="meter"><div style="width:${level.progress * 100}%"></div></div>
-    <p>${level.next ? `${formatMinutes(level.minutesLeft)} until Lv ${level.number + 1}, ${level.next}` : 'Highest level reached'}</p>
-    <ul>${c.most.slice(0, 4).map((m) => `<li>${esc(phrase(m.hobby))} <b>${esc(m.name)}</b> <small>${formatMinutes(m.minutes)}</small></li>`).join('')}</ul>`;
-  }
   const status = equipped && ascensionStatus(equipped, state);
+  const same = Boolean(c && equipped && c.id === equipped.member.id);
+  let html = '';
+
   if (status) {
-    const name = `${esc(equipped.member.name)} ${equipped.version.label}`;
+    const { cardLevel } = cardStats(equipped, state, ALL_CARDS, month());
     const shown = shownFrame(equipped);
-    html += `<div class="ascend">${status.needs === null ? `<b>${name} is fully ascended</b>` : `<b>${status.stage ? 'Final ascension' : 'Ascend'}: ${name}</b>
-      <p>${status.level >= status.needs ? `Lv ${status.needs} reached` : `Lv ${status.level} of ${status.needs} with ${esc(equipped.member.name)}`}</p>
+    html += `<div class="part">${personHtml(same ? 'With your companion' : 'Now with', equipped.member.name, status.minutes, equipped)}
+      <div class="ascend"><b>${equipped.version.label} card, Lv ${cardLevel.number}</b>
+      ${status.needs === null ? '<p>Fully ascended</p>' : `<p>${status.stage ? 'Final ascension' : 'Ascends'} at member Lv ${status.needs}${status.level >= status.needs ? ', reached' : ''}</p>
       <p>${status.copies >= COPIES_NEEDED ? `Spare copy ready (you have ${status.copies})` : 'Needs 1 spare copy of this card'}</p>
       ${status.ready ? `<p><b>${T.isRunning(state.timer) ? 'Ready when this session ends' : 'Press Ascend on the card'}</b> (${status.copies} copies to ${status.copies - 1})</p>` : ''}`}
       ${status.stage ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
-        .map((label, i) => `<option value="${i}" ${i === shown ? 'selected' : ''}>${label}</option>`).join('')}</select>` : ''}</div>`;
+        .map((label, i) => `<option value="${i}" ${i === shown ? 'selected' : ''}>${label}</option>`).join('')}</select>` : ''}</div></div>`;
+  }
+  if (c) {
+    html += `<div class="part">${same ? '' : personHtml('Companion', c.name, c.minutes, getCard(c.card))}
+      <ul>${c.most.slice(0, 4).map((m) => `<li>${esc(phrase(m.hobby))} <b>${esc(m.name)}</b> <small>${formatMinutes(m.minutes)}</small></li>`).join('')}</ul></div>`;
+  } else {
+    html += `<div class="part"><h2><small>Companion</small></h2><p>${equipped ? 'Finish' : 'Equip a card and finish'} a session of 15 minutes or more to meet yours.</p></div>`;
   }
   companion.innerHTML = html;
   companion.classList.toggle('ready', Boolean(status?.ready));
@@ -388,6 +402,54 @@ async function ceremony(card, final) {
   if (me === ceremonyRun) album.classList.remove('ascended-now');
 }
 
+// The binder: five pinned cards on top, then one of three views below.
+// 'compact' has a row of five per group, 'all' has everything, 'pins' has
+// just the pins.
+const VIEWS = { pins: 'Pins only', compact: 'Compact', all: 'Everything' };
+let picking = null; // the pin slot being filled, or null
+const pinned = document.createElement('div');
+pinned.id = 'pins';
+$('binder').before(pinned);
+const viewPicker = document.createElement('div');
+viewPicker.id = 'views';
+viewPicker.setAttribute('role', 'group');
+viewPicker.setAttribute('aria-label', 'Binder view');
+viewPicker.innerHTML = Object.entries(VIEWS).map(([id, label]) => `<button data-view="${id}">${label}</button>`).join('');
+$('filter').before(viewPicker);
+
+function binderCard(c) {
+  const n = state.collection[c.id];
+  return `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n ? frameHtml(c) : ''}${n ? equipButton(c) : ''}</div>`;
+}
+
+// A pin whose photo was removed from the deck shows as an empty slot.
+const pinIds = () => state.pins ?? emptyPins();
+const pinCards = () => pinIds().map((id) => (id && state.collection[id] ? getCard(id) ?? null : null));
+
+function renderBinder() {
+  const view = picking !== null || preview ? 'all' : state.binderView ?? 'compact';
+  viewPicker.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === (state.binderView ?? 'compact')));
+  $('filter').hidden = view === 'pins';
+
+  pinned.innerHTML = `<h3>Pinned</h3><div class="five">${pinCards().map((c, i) => `<div class="slot${i === picking ? ' picking' : ''}">
+    ${c ? binderCard(c) : `<button class="add" data-slot="${i}" aria-label="Pin a card in slot ${i + 1}"><b>+</b>Pin a card</button>`}
+    ${c ? `<button class="change" data-slot="${i}" aria-label="Change ${esc(c.member.name)} in slot ${i + 1}">Change</button>` : ''}</div>`).join('')}</div>
+    ${picking === null ? '' : `<p class="picker" role="status">Choose a card below for slot ${picking + 1} <button data-cancel>Cancel</button></p>`}`;
+
+  if (view === 'pins') { $('binder').innerHTML = ''; return; }
+  // Only cards you own, unless Preview all is on.
+  const shown = ALL_CARDS.filter((c) => (filter === 'all' || c.version.id === filter)
+    && (state.collection[c.id] || (preview && picking === null)));
+  $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) => {
+    const cards = shown.filter((c) => c.member.group === group);
+    const open = view === 'all' || Boolean(state.openGroups?.[group]);
+    const canFold = view === 'compact' && cards.length > SLOTS;
+    return `<div class="group"><h3>${esc(group)}</h3><span>${cards.length} ${cards.length === 1 ? 'card' : 'cards'}</span>
+      ${canFold ? `<button class="fold" data-group="${esc(group)}" aria-expanded="${open}">${open ? 'Show less' : `Show all ${cards.length}`}</button>` : ''}</div>
+      <div class="${open ? 'grid' : 'five'}">${(open ? cards : highlights(cards, state)).map(binderCard).join('')}</div>`;
+  }).join('') || `<p class="none">${Object.values(state.collection).some(Boolean) ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
+}
+
 function render() {
   const t = state.timer;
   const running = T.isRunning(t);
@@ -416,16 +478,7 @@ function render() {
   $('preview').textContent = preview ? 'Show my cards' : 'Preview all';
   $('preview').setAttribute('aria-pressed', preview);
   $('count').textContent = `${owned} of ${ALL_CARDS.length} cards`;
-  // Only cards you own, unless Preview all is on.
-  const shown = ALL_CARDS.filter((c) =>
-    (filter === 'all' || c.version.id === filter) && (preview || state.collection[c.id]));
-  $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) =>
-    `<h3>${esc(group)}</h3><div class="grid">${shown.filter((c) => c.member.group === group).map((c) => {
-      const n = state.collection[c.id];
-      return n || preview ? `<div class="card">${cardFace(c)}${n > 1 ? `<em>x${n}</em>` : ''}${n ? frameHtml(c) : ''}${n ? equipButton(c) : ''}</div>`
-        : `<div class="card empty"><b>${esc(c.member.name)}</b>${c.version.label}</div>`;
-    }).join('')}</div>`).join('')
-    || `<p class="none">${owned ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
+  renderBinder();
 
   $('raffles').replaceChildren(...state.hobbies.map((h) => {
     const n = state.raffle.entries[h] ?? 0;
@@ -527,26 +580,60 @@ function runRaffle(hobby) {
 }
 
 // One listener for the whole binder, because its cards are redrawn often.
-$('binder').onclick = (e) => {
-  const view = e.target.closest('.view');
-  if (view) return openViewer(view.dataset.id);
-  const button = e.target.closest('.equip');
+const shelf = document.querySelector('.shelf');
+shelf.addEventListener('click', (e) => {
+  const button = e.target.closest('button');
   if (!button) return;
-  const { id } = button.dataset;
+  const { id, slot, view, group } = button.dataset;
+  if (view) { picking = null; preview = false; return update({ binderView: view }); }
+  if (group !== undefined) {
+    update({ openGroups: { ...state.openGroups, [group]: !state.openGroups?.[group] } });
+    return [...shelf.querySelectorAll('.fold')].find((b) => b.dataset.group === group)?.focus({ preventScroll: true });
+  }
+  if (slot !== undefined) {
+    picking = Number(slot);
+    render();
+    return pinned.querySelector('[data-cancel]').focus({ preventScroll: true });
+  }
+  if ('cancel' in button.dataset) return stopPicking();
+  if (!id) return;
+  if (picking !== null) { // any click on a card fills the slot
+    const chosen = picking;
+    state.pins = setPin(pinIds(), chosen, id);
+    save(state);
+    return stopPicking(chosen);
+  }
+  if (button.matches('.view')) return openViewer(id);
   update({ equipped: state.equipped === id ? null : id });
   focusCard('.equip', id);
-};
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking !== null) stopPicking(); });
+
+function stopPicking(slot = picking) {
+  picking = null;
+  render();
+  pinned.scrollIntoView({ block: 'nearest' });
+  pinned.querySelector(`[data-slot="${slot}"]`)?.focus({ preventScroll: true });
+}
 
 // Redrawing the binder replaces its buttons, so give keyboard users their place back.
 function focusCard(kind, id) {
-  [...$('binder').querySelectorAll(kind)].find((b) => b.dataset.id === id)?.focus({ preventScroll: true });
+  [...shelf.querySelectorAll(kind)].find((b) => b.dataset.id === id)?.focus({ preventScroll: true });
 }
 
 const openViewer = createViewer({
   state: () => state,
   cards: () => ALL_CARDS,
-  // Only what the binder is showing, in the same order.
-  owned: () => [...$('binder').querySelectorAll('.view')].map((b) => getCard(b.dataset.id)),
+  // What the arrow keys go through: your pins in that view, or else every card
+  // you own of the type you're looking at, even in groups showing just a row.
+  owned: (id) => {
+    const pins = pinCards().filter(Boolean);
+    if (state.binderView === 'pins' && !preview) return pins;
+    const cards = ALL_CARDS.filter((c) => state.collection[c.id] && (filter === 'all' || c.version.id === filter));
+    return cards.some((c) => c.id === id) ? cards : pins;
+  },
+  pin: (id) => (pinIds().includes(id) ? 'pinned' : togglePin(pinIds(), id) ? 'free' : 'full'),
+  togglePin: (id) => { const pins = togglePin(pinIds(), id); if (pins) update({ pins }); },
   month,
   frame: (c) => ({ html: frameHtml(c), stage: shownFrame(c) }),
   canAscend: (c) => ascensionStatus(c, state).ready,
@@ -556,7 +643,7 @@ const openViewer = createViewer({
   closed: (id) => focusCard('.view', id),
 });
 
-$('preview').onclick = () => { preview = !preview; render(); };
+$('preview').onclick = () => { preview = !preview; picking = null; render(); };
 $('close').onclick = () => $('reveal').close();
 
 function tick() {
@@ -567,6 +654,10 @@ await loadLocalDeck();
 const used = VERSIONS.filter((v) => ALL_CARDS.some((c) => c.version === v));
 $('filter').append(...used.map((v) => new Option(v.label, v.id)));
 $('filter').onchange = (e) => { filter = e.target.value; render(); };
+const oddsBox = document.createElement('details');
+oddsBox.innerHTML = '<summary>Pack odds</summary>';
+$('binder').after(oddsBox);
+oddsBox.append($('odds'));
 $('odds').innerHTML = TIERS.map((t) => {
   const names = used.filter((v) => v.tier === t.id).map((v) =>
     v.label + (v.months ? (inSeason(v, month()) ? ' (in season)' : ' (out of season)') : ''));

@@ -303,3 +303,34 @@ header,.controls,.fansign,.shelf,.weekly{position:relative;z-index:1}
 .letter p{margin-top:9px}.letter strong{color:#c4124a}.letter .bye{margin-right:84px}
 #stage.reading{height:auto;min-height:400px}.reading .letter{visibility:visible;position:relative;left:auto;top:auto;margin:0}
 .mini{position:absolute;right:16px;bottom:-12px;width:66px;height:96px;transform:rotate(9deg);filter:drop-shadow(0 4px 5px #0004)}.mini .foil strong{font-size:10px}.mini .foil small{display:none}
+
+/* Binder views: pins, short rows, everything (src/pins.js) */
+#views{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper)}
+#views button{border:0;border-radius:0;min-height:42px;padding:6px 14px}#views button+button{border-left:2px solid var(--ink)}
+#views [aria-pressed=true]{background:var(--butter);color:var(--on-butter)}#views button:focus-visible{outline-offset:-5px;outline-color:var(--ink)}
+.five{display:grid;grid-template-columns:repeat(5,minmax(104px,156px));gap:14px;overflow-x:auto;padding:12px;margin:-12px}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:26px 0 12px}.group h3{margin:0}.group .fold{margin-left:auto}
+#pins{margin-top:8px}#pins h3{margin:18px 0 12px}
+.slot{display:grid;gap:8px;align-content:start}.slot .change{min-height:36px;padding:3px 8px;font-size:14px}
+.add{aspect-ratio:11/17;width:100%;display:grid;place-content:center;gap:4px;padding:6px;font-size:14px;background:none;color:inherit;border:2px dashed}.add b{font-size:34px;line-height:1}
+.slot.picking{border-radius:12px;box-shadow:0 0 0 5px var(--butter)}
+.picker{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--butter);color:var(--on-butter);font-weight:700}
+.shelf details{margin-top:30px}.shelf summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center}
+.actions{flex-wrap:wrap}.actions .main{flex-basis:100%}
+
+/* The timer fills the window, so nothing else shows until you scroll */
+header{min-height:76px}
+.stage{min-height:calc(100svh - 76px);padding-bottom:28px}
+@media(min-width:621px){
+  /* On short windows the card gets smaller instead of running off the bottom */
+  #album{justify-self:center;width:100%;max-width:max(250px,calc((100svh - 330px)/1.2))}
+  #album:not(.equipped){max-width:max(250px,calc(100svh - 130px))}
+}
+@media(min-width:1460px){#companion{top:var(--card-top,0)}}
+@media(min-width:621px) and (max-width:1459px){.stage{grid-template-rows:minmax(calc(100svh - 76px),auto) auto}} /* the companion starts just below the fold */
+
+/* Side panel: the current card, then your companion, in the same style */
+#companion .part+.part{margin-top:18px;padding-top:16px;border-top:2px solid}
+#companion h2 small{display:block;font:700 15px Outfit,system-ui,sans-serif;margin-bottom:3px;white-space:normal}
+#companion .ascend{margin-top:12px;padding-top:0;border-top:0}
+#companion .part>ul:first-child{margin-top:0}

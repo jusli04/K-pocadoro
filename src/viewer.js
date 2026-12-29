@@ -8,7 +8,7 @@ const NOTE_LENGTH = 90;
 const SOURCES = { pack: 'a pack', album: 'an album', pity: 'the pity guarantee', raffle: 'a fansign raffle' };
 const date = (at) => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-// app: { state(), cards(), owned(), month(), frame(card), equip(id), saveNote(id, text), toTimer() }
+// app: { state(), cards(), owned(), month(), frame(card), equip(id), pin(id), togglePin(id), saveNote(id, text), toTimer() }
 export function createViewer(app) {
   const dialog = document.createElement('dialog');
   dialog.id = 'viewer';
@@ -54,6 +54,7 @@ export function createViewer(app) {
       s.pull && ['Pull number', `#${s.pull.number}`],
     ].filter(Boolean);
     const on = state.equipped === card.id;
+    const pin = app.pin(card.id);
     facts.innerHTML = `<h2>${name}</h2><p>${esc(card.member.group)}, ${card.version.label}, <b>${card.tier.label}</b></p>
       ${meter('This card', s.cardLevel.number, s.cardLevel.progress, s.cardLevel.minutesLeft)}
       ${meter(`${name}, all cards`, s.memberLevel.number, s.memberLevel.progress, s.memberLevel.minutesLeft)}
@@ -62,7 +63,9 @@ export function createViewer(app) {
       ${s.titles.length ? `<ul class="titles">${s.titles.map((t) => `<li title="${t.how}">${t.name}</li>`).join('')}</ul>` : ''}
       ${s.nextTitle ? `<small>Next: ${s.nextTitle.name}. ${s.nextTitle.how}.</small>` : ''}`;
     $('.actions').innerHTML = `<button class="main" id="v-equip">${on ? 'Take off timer' : 'Equip on timer'}</button>
-      ${app.canAscend(card) ? '<button id="v-ascend">Go and ascend</button>' : ''}`;
+      ${app.canAscend(card) ? '<button id="v-ascend">Go and ascend</button>' : ''}
+      <button id="v-pin" ${pin === 'full' ? 'disabled' : ''}>${{ pinned: 'Unpin', free: 'Pin', full: 'Pins are full' }[pin]}</button>`;
+    $('#v-pin').onclick = () => { app.togglePin(card.id); renderFacts(); $('#v-pin').focus(); };
     $('#v-equip').onclick = () => { app.equip(on ? null : card.id); renderFacts(); $('#v-equip').focus(); };
     if ($('#v-ascend')) $('#v-ascend').onclick = () => { app.equip(card.id); dialog.close(); app.toTimer(); };
   }
@@ -89,6 +92,7 @@ export function createViewer(app) {
     if (order.length < 2) return;
     const at = order.indexOf(card);
     show(order[(at + by + order.length) % order.length].id);
+    if (!dialog.contains(document.activeElement)) facts.focus({ preventScroll: true }); // the button in use was redrawn
     if (!still.matches) tilt.animate([{ transform: `translateX(${by * 60}px)`, opacity: 0 }, {}], { duration: 220, easing: 'ease-out' });
   }
 
@@ -121,7 +125,7 @@ export function createViewer(app) {
   dialog.addEventListener('close', () => app.closed(card.id));
 
   return (id) => {
-    order = app.owned();
+    order = app.owned(id);
     show(id);
     lean(0.5, 0.5);
     dialog.showModal();
