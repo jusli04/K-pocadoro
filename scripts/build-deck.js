@@ -1,6 +1,6 @@
 // Browsers can't list a folder, so this script does it and writes
 // cards/local/deck.json for the app to load.
-import { readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERSIONS } from '../src/cards.js';
@@ -21,10 +21,22 @@ export const versionOf = (file) => {
   return (VERSIONS.find((v) => v.words.includes(word)) ?? VERSIONS[0]).id;
 };
 
+// color.txt in a group's folder sets its pixel frame: "#7a5cff", or two colours
+// for the blocks and the highlights. The word cyber switches to the chrome look.
+// Notepad may save null bytes, so drop them.
+const frameLook = (dir) => {
+  const file = join(dir, 'color.txt');
+  if (!existsSync(file)) return {};
+  const text = readFileSync(file, 'utf8').replaceAll('\0', '');
+  const colors = (text.match(/#[0-9a-f]{6}\b/gi) ?? []).slice(0, 2);
+  return { ...(colors.length && { colors }), ...(/\bcyber\b/i.test(text) && { look: 'cyber' }) };
+};
+
 export function buildDeck(root, urlBase = 'cards/local') {
   const members = [];
   const skipped = [];
   for (const group of folders(root)) {
+    const look = frameLook(join(root, group));
     for (const name of folders(join(root, group))) {
       const images = readdirSync(join(root, group, name)).filter((f) => IMAGE.test(f)).sort();
       const files = images.filter((f) => !isFrame(f));
@@ -50,7 +62,7 @@ export function buildDeck(root, urlBase = 'cards/local') {
       const groupFrame = readdirSync(join(root, group)).find((f) => IMAGE.test(f) && isFrame(f));
       const frame = ownFrame ? url(ownFrame)
         : groupFrame && [urlBase, group, groupFrame].map((p, i) => (i ? encodeURIComponent(p) : p)).join('/');
-      members.push({ id: slug(`${group}-${name}`), name, group, photos, ...(frame && { frame }) });
+      members.push({ id: slug(`${group}-${name}`), name, group, photos, ...(frame && { frame }), ...look });
     }
   }
   return { members, skipped };

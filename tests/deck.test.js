@@ -64,3 +64,19 @@ test('old saves keep their cards', () => {
   assert.deepEqual(migrate({ collection: { 'haru-standard': 2, 'haru-album': 1, 'rion-signed': 1 } }).collection,
     { 'haru-album': 3, 'rion-fansign': 1 });
 });
+
+test('color.txt sets the group frame colors', () => {
+  const root = mkdtempSync(join(tmpdir(), 'deck-'));
+  try {
+    for (const g of ['Plain', 'Colored', 'Notepad', 'Chrome']) {
+      mkdirSync(join(root, g, 'Ari'), { recursive: true });
+      writeFileSync(join(root, g, 'Ari', 'album.jpg'), '');
+    }
+    writeFileSync(join(root, 'Colored', 'color.txt'), '#7a5cff #B8FFF0\r\n');
+    writeFileSync(join(root, 'Notepad', 'color.txt'), '#ff8fc7', 'utf16le');
+    writeFileSync(join(root, 'Chrome', 'color.txt'), 'cyber');
+    assert.equal(buildDeck(root).members.find((m) => m.group === 'Chrome').look, 'cyber');
+    const colors = Object.fromEntries(buildDeck(root).members.map((m) => [m.group, m.colors]));
+    assert.deepEqual(colors, { Chrome: undefined, Plain: undefined, Colored: ['#7a5cff', '#B8FFF0'], Notepad: ['#ff8fc7'] });
+  } finally { rmSync(root, { recursive: true }); }
+});

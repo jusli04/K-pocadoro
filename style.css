@@ -334,3 +334,17 @@ header{min-height:76px}
 #companion h2 small{display:block;font:700 15px Outfit,system-ui,sans-serif;margin-bottom:3px;white-space:normal}
 #companion .ascend{margin-top:12px;padding-top:0;border-top:0}
 #companion .part>ul:first-child{margin-top:0}
+
+/* Cyber frame: a neon glow, and a quick glitch every nine seconds */
+#album.cyber>.pixel-frame{border-width:72px;filter:drop-shadow(0 0 5px var(--neon));animation:glitch 9s steps(1) infinite}
+#album.cyber.ascended-now>.pixel-frame{animation:snap .5s steps(5)}
+#album.cyber.covered>.pixel-frame{animation:none}
+@keyframes glitch{0%,100%{transform:none;filter:drop-shadow(0 0 5px var(--neon))}
+  95%{transform:translateX(-4px);filter:drop-shadow(5px 0 0 #ff3df2) drop-shadow(-5px 0 0 #36f1ff)}
+  96.5%{transform:translate(3px,-2px);filter:drop-shadow(-4px 0 0 #ff3df2) drop-shadow(4px 0 0 #36f1ff)}
+  98%{transform:none;filter:drop-shadow(0 0 9px var(--neon))}}
+/* The dark panel behind the clock, with a chrome-coloured readout */
+#album.cyber>:is(.readout,.veil){--paper:#0b0d16;--ink:#e6eeff;color:var(--ink)}
+#album.cyber:not(.covered)>.readout{background:linear-gradient(#171b2b,#0b0d16);border-color:var(--neon,#2f7bff)}
+#album.cyber #clock{text-shadow:0 0 18px color-mix(in srgb,var(--neon,#2f7bff) 75%,transparent)}
+.cyber-frame{inset:-10px;border-width:36px}.big .cyber-frame{inset:-24px;border-width:72px}

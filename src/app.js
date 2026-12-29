@@ -4,7 +4,7 @@ import { openPack, addCards, packForSession, nextPity, PITY_LIMIT, SESSIONS_PER_
 import { ENTRIES_NEEDED, MIN_MINUTES, addEntry, drawFansign, enterRaffle, winPercent } from './fansign.js';
 import { ALL_CARDS, TIERS, VERSIONS, getCard, inSeason, loadLocalDeck } from './cards.js';
 import { getCompanion, getLevel, phrase, formatMinutes } from './companion.js';
-import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors } from './ascension.js';
+import { COPIES_NEEDED, ascend, ascensionStatus, frameArt, frameColors, groupColors } from './ascension.js';
 import { cardStats, recordPulls } from './cardstats.js';
 import { SLOTS, emptyPins, highlights, setPin, togglePin } from './pins.js';
 import { createViewer } from './viewer.js';
@@ -243,7 +243,9 @@ function renderCover() {
   $('album').classList.toggle('ascended', Boolean(card && shownFrame(card)));
   $('album').classList.toggle('art', Boolean(card && usesArt(card)));
   $('album').classList.toggle('final', Boolean(card && shownFrame(card) === 2));
+  $('album').classList.toggle('cyber', Boolean(card?.member.look === 'cyber' && shownFrame(card) && !usesArt(card)));
   pixelFrame.style.cssText = card ? frameStyle(card) : '';
+  $('album').style.setProperty('--neon', card ? groupColors(card.member).main : '');
   if ((card?.id ?? null) === coverId) return; // don't reload the same picture
   coverId = card?.id ?? null;
   $('cover').innerHTML = card ? picture(card) : '';
@@ -317,11 +319,11 @@ const shownFrame = (card) => {
   return Math.min(stage, state.frameChoice?.[card.id] ?? stage);
 };
 const frameHtml = (c) => (shownFrame(c)
-  ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}" style="${frameStyle(c)}"></div>` : '');
+  ? `<div class="pixel-frame${usesArt(c) ? ' art-frame' : ''}${shownFrame(c) === 2 ? ' final-frame' : ''}${c.member.look === 'cyber' && !usesArt(c) ? ' cyber-frame' : ''}" style="${frameStyle(c)}"></div>` : '');
 const usesArt = (card) => shownFrame(card) === 2 && Boolean(card.member.frame);
 const frameStyle = (card) => (usesArt(card)
   ? `--art:url('${encodeURI(decodeURI(card.member.frame)).replace(/'/g, '%27')}')`
-  : `border-image-source:url('${frameArt(card.member.group, shownFrame(card) === 2)}')`);
+  : `border-image-source:url('${frameArt(card.member, shownFrame(card) === 2)}')`);
 
 companion.onchange = (e) => {
   if (e.target.id !== 'framepick') return;
@@ -351,7 +353,7 @@ async function ceremony(card, final) {
   const me = ++ceremonyRun;
   const album = $('album');
   const { length, pixels: count, size } = final ? CEREMONY.final : CEREMONY.pixel;
-  const colors = [...frameColors(card.member.group), ...(final ? ['#fff3d6', '#ffc9dc', '#cfc6ff'] : [])];
+  const colors = [...frameColors(card.member), ...(final ? ['#fff3d6', '#ffc9dc', '#cfc6ff'] : [])];
   album.querySelectorAll('.pixel').forEach((p) => p.remove());
   album.classList.remove('ascended-now');
   album.classList.add('ascending');
