@@ -1,0 +1,336 @@
+{
+  "app": "pocadoro",
+  "format": 1,
+  "savedAt": 1798531902039,
+  "state": {
+    "length": "25",
+    "finished": 44,
+    "packs": [
+      "album"
+    ],
+    "pity": 6,
+    "raffle": {
+      "entries": {
+        "Study": 5
+      },
+      "losses": {
+        "Study": 1
+      }
+    },
+    "collection": {
+      "seha-selfie": 3,
+      "seha-pet": 1,
+      "seha-album": 1,
+      "doyun-album": 4,
+      "minae-pet": 1,
+      "minae-album": 2,
+      "haru-album": 4,
+      "rion-album": 1,
+      "yebin-album": 2,
+      "doyun-winter": 1,
+      "jisol-winter": 1,
+      "illit-wonhee-album-album-wonhee1-webp": 4,
+      "illit-wonhee-album-2": 4,
+      "illit-wonhee-fansign-fansign-wonhee1-webp": 2,
+      "illit-wonhee-concept-rare-wonhee1-webp": 2,
+      "illit-wonhee-pet-cmh6vpzsf0008l704w4nhitje-front-1789129887112-640px-webp": 1,
+      "illit-wonhee-pet-cmh6vpzkq0002l704si0x6xn7-front-1779972653855-640px-webp": 2,
+      "illit-wonhee-concept-cmh801d9h005ul404z8uzkp50-front-1783532390751-640px-webp": 2,
+      "illit-wonhee-concept-cmh6wki0n0034ju04id7439ka-front-1761434412192-640px-webp": 1,
+      "illit-wonhee-selfie-cmhe7i7zv001jjv048pna99w2-front-1792882107403-640px-webp": 1,
+      "illit-wonhee-fansign-4": 1,
+      "illit-wonhee-album-cmh2aqnel003ojo04rlt88m6z-front-1780784218262-640px-webp": 2,
+      "illit-minju-concept-cmh6wd6sw0007ju042i3yw2wp-image-cmxwayyrr001nq202cp0yn7nb-1797798774056-640px-webp": 1,
+      "illit-yunah-album-cmgzszf1q0003ih04dlezodi2-front-1783888501232-640px-webp": 1,
+      "illit-iroha-fansign-fansign-iroha3-webp": 1,
+      "illit-moka-album-cmh29kxwu0001l50419tu8az9-front-1792915313594-640px-webp": 2,
+      "illit-iroha-album-cmh287lsi0018k004e4v63fyp-front-1784595430097-640px-webp": 1,
+      "illit-minju-winter-winter-minju2-webp": 1,
+      "illit-yunah-album-cmgzt2o20000bie04gc3w6f8n-front-1787827931244-640px-webp": 2,
+      "illit-minju-selfie-cmhf3yyz40018i104ftsmvu28-front-1790195095790-640px-webp": 1,
+      "illit-iroha-album-cmh28o6cq000jjv04p7qm4ddx-front-1792179833855-640px-webp": 2,
+      "illit-moka-album-cmi0uacnv0004kw044e3vwh3q-front-1779054567748-640px-webp": 1,
+      "illit-minju-album-cmh2adkmw0001l204kswy0lrw-front-1779181663092-640px-webp": 1,
+      "illit-minju-album-cmh2ag5al002gl704j5lg40i4-front-1779181644576-640px-webp": 2,
+      "illit-yunah-album-cmgzt09230003ie04azippljh-front-1779183507514-640px-webp": 1,
+      "illit-iroha-album-cmh28o6lw000pjv04fuqlbsxb-front-1784641718565-640px-webp": 1,
+      "illit-minju-selfie-cmhe7i7iu0017jv04hwbo46w4-front-1779150917628-640px-webp": 1,
+      "illit-iroha-winter-winter-iroha2-webp": 2,
+      "illit-minju-concept-cmh6xif80000mjs04v6dkfshm-front-1779177402128-640px-webp": 1,
+      "illit-iroha-selfie-cmhe7i85k001pjv04mdwcm61y-front-1779993357454-640px-webp": 1,
+      "illit-wonhee-selfie-cmhf3yzfi001ki104u3o5mm2r-front-1783888795268-640px-webp": 1,
+      "aespa-winter-selfie-cmmbep6gv002rl704fqyh469d-front-1783900122345-640px-webp": 1,
+      "aespa-winter-album-cmq2djpdz01kil404dl1zmb0z-front-1781460179075-640px-webp": 2,
+      "aespa-karina-selfie-cmh0vsrrm000di604afb97yd5-front-1782295791305-640px-webp": 2,
+      "aespa-karina-fansign-fansign-karina6-webp": 1,
+      "illit-moka-album-cmh29kydl0003l504fjhbwm7n-front-1792943321171-640px-webp": 1,
+      "aespa-winter-selfie-cmi7xblqy0001l204fd0obipl-front-1782295749283-640px-webp": 1,
+      "illit-minju-album-cmh2adkvf0003l2043jdeetf6-front-1779181661901-640px-webp": 1,
+      "illit-minju-concept-cmi0unii60001jl04u5xyggbh-front-1780177531541-640px-webp": 1,
+      "illit-moka-album-cmh0wp1m90001jq049r554w72-front-1779182341514-640px-webp": 1,
+      "illit-yunah-album-cmi0u9onm0003l104o4mjyzvr-front-1789869118390-640px-webp": 1,
+      "illit-iroha-winter-winter-iroha3-webp": 1,
+      "aespa-ningning-selfie-cmnbjs8vk002zjs041ud4gayx-front-1778548580635-640px-webp": 1,
+      "aespa-ningning-concept-cmsgkiqgy00fujr04r5jxo9es-front-1785963442684-640px-webp": 1,
+      "illit-moka-album-cmh0wp1te0003jq04725qtht1-front-1782740408049-640px-webp": 1,
+      "aespa-winter-album-cmi7t6lqi000nie043h7p88so-front-1794634766691-640px-webp": 1,
+      "aespa-winter-album-cmh0phmfh0010l404x8eq3cyo-front-1779182716639-640px-webp": 1
+    },
+    "equipped": "illit-wonhee-fansign-fansign-wonhee1-webp",
+    "sessions": [
+      {
+        "hobby": "Study",
+        "minutes": 15,
+        "at": 1797917368462
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1797923025509
+      },
+      {
+        "hobby": "Study",
+        "minutes": 15,
+        "at": 1797924847693,
+        "card": "illit-wonhee-album-2",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1797976602034,
+        "card": "illit-wonhee-album-album-wonhee1-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798060701907,
+        "card": "illit-wonhee-fansign-fansign-wonhee1-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798184982058,
+        "card": "illit-wonhee-album-album-wonhee1-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798251097409,
+        "card": "illit-wonhee-pet-cmh6vpzsf0008l704w4nhitje-front-1789129887112-640px-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798338505035,
+        "card": "illit-wonhee-concept-cmh801d9h005ul404z8uzkp50-front-1783532390751-640px-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798343549253,
+        "card": "illit-wonhee-pet-cmh6vpzkq0002l704si0x6xn7-front-1779972653855-640px-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798353286241,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 50,
+        "at": 1798362313650,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798448979137,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798508590522,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798514808163,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798520570574,
+        "card": "illit-iroha-fansign-fansign-iroha3-webp",
+        "member": "illit-iroha",
+        "name": "Iroha"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798522096775,
+        "card": "aespa-karina-selfie-cmh0vsrrm000di604afb97yd5-front-1782295791305-640px-webp",
+        "member": "aespa-karina",
+        "name": "Karina"
+      },
+      {
+        "hobby": "Study",
+        "minutes": 25,
+        "at": 1798531583237,
+        "card": "illit-wonhee-fansign-fansign-wonhee1-webp",
+        "member": "illit-wonhee",
+        "name": "Wonhee"
+      }
+    ],
+    "stage": {},
+    "hobbies": [
+      "Study",
+      "Coding",
+      "Drawing"
+    ],
+    "hobby": "Study",
+    "mainColor": {
+      "illit-wonhee-fansign-fansign-wonhee1-webp": 2,
+      "illit-wonhee-album-album-wonhee1-webp": 4,
+      "illit-wonhee-concept-rare-wonhee1-webp": 5,
+      "illit-wonhee-pet-cmh6vpzsf0008l704w4nhitje-front-1789129887112-640px-webp": 4,
+      "illit-wonhee-concept-cmh801d9h005ul404z8uzkp50-front-1783532390751-640px-webp": 1,
+      "illit-wonhee-pet-cmh6vpzkq0002l704si0x6xn7-front-1779972653855-640px-webp": 1,
+      "aespa-winter-selfie-cmmbep6gv002rl704fqyh469d-front-1783900122345-640px-webp": 5,
+      "aespa-winter-selfie-cmi7xblqy0001l204fd0obipl-front-1782295749283-640px-webp": 1,
+      "illit-iroha-fansign-fansign-iroha3-webp": 5
+    },
+    "matchColors": true,
+    "covered": false,
+    "ascended": {},
+    "frameChoice": {},
+    "pulls": {
+      "illit-iroha-selfie-cmhe7i85k001pjv04mdwcm61y-front-1779993357454-640px-webp": {
+        "at": 1798447457011,
+        "from": "pack",
+        "number": 62
+      },
+      "illit-wonhee-selfie-cmhf3yzfi001ki104u3o5mm2r-front-1783888795268-640px-webp": {
+        "at": 1798447457011,
+        "from": "pack",
+        "number": 63
+      },
+      "aespa-winter-selfie-cmmbep6gv002rl704fqyh469d-front-1783900122345-640px-webp": {
+        "at": 1798447457011,
+        "from": "pack",
+        "number": 64
+      },
+      "aespa-winter-album-cmq2djpdz01kil404dl1zmb0z-front-1781460179075-640px-webp": {
+        "at": 1798505778551,
+        "from": "pack",
+        "number": 65
+      },
+      "aespa-karina-selfie-cmh0vsrrm000di604afb97yd5-front-1782295791305-640px-webp": {
+        "at": 1798505778551,
+        "from": "pack",
+        "number": 66
+      },
+      "aespa-karina-fansign-fansign-karina6-webp": {
+        "at": 1798505778551,
+        "from": "pack",
+        "number": 67
+      },
+      "illit-moka-album-cmh29kydl0003l504fjhbwm7n-front-1792943321171-640px-webp": {
+        "at": 1798505818977,
+        "from": "pack",
+        "number": 70
+      },
+      "aespa-winter-selfie-cmi7xblqy0001l204fd0obipl-front-1782295749283-640px-webp": {
+        "at": 1798510364275,
+        "from": "album",
+        "number": 73
+      },
+      "illit-minju-album-cmh2adkvf0003l2043jdeetf6-front-1779181661901-640px-webp": {
+        "at": 1798510464267,
+        "from": "pack",
+        "number": 74
+      },
+      "illit-minju-concept-cmi0unii60001jl04u5xyggbh-front-1780177531541-640px-webp": {
+        "at": 1798510464267,
+        "from": "pack",
+        "number": 75
+      },
+      "illit-moka-album-cmh0wp1m90001jq049r554w72-front-1779182341514-640px-webp": {
+        "at": 1798510464267,
+        "from": "pack",
+        "number": 76
+      },
+      "illit-yunah-album-cmi0u9onm0003l104o4mjyzvr-front-1789869118390-640px-webp": {
+        "at": 1798519052279,
+        "from": "pack",
+        "number": 77
+      },
+      "illit-iroha-winter-winter-iroha3-webp": {
+        "at": 1798519052279,
+        "from": "pack",
+        "number": 78
+      },
+      "aespa-ningning-selfie-cmnbjs8vk002zjs041ud4gayx-front-1778548580635-640px-webp": {
+        "at": 1798530090386,
+        "from": "pack",
+        "number": 80
+      },
+      "aespa-ningning-concept-cmsgkiqgy00fujr04r5jxo9es-front-1785963442684-640px-webp": {
+        "at": 1798530090386,
+        "from": "pack",
+        "number": 81
+      },
+      "illit-moka-album-cmh0wp1te0003jq04725qtht1-front-1782740408049-640px-webp": {
+        "at": 1798530090386,
+        "from": "pack",
+        "number": 82
+      },
+      "aespa-winter-album-cmi7t6lqi000nie043h7p88so-front-1794634766691-640px-webp": {
+        "at": 1798530095969,
+        "from": "pack",
+        "number": 84
+      },
+      "aespa-winter-album-cmh0phmfh0010l404x8eq3cyo-front-1779182716639-640px-webp": {
+        "at": 1798530095969,
+        "from": "pack",
+        "number": 85
+      }
+    },
+    "pulled": 85,
+    "binderView": "compact",
+    "pins": [
+      "illit-wonhee-album-album-wonhee1-webp",
+      "illit-wonhee-fansign-fansign-wonhee1-webp",
+      "illit-minju-winter-winter-minju2-webp",
+      "illit-iroha-fansign-fansign-iroha3-webp",
+      "illit-iroha-winter-winter-iroha2-webp"
+    ]
+  }
+}
