@@ -31,7 +31,7 @@ No sign-up. To see everything in a minute, set the session length to
 - **Focus calendar.** See each day's hobbies and members, keep a streak that allows a rest day, and save a recap card for the month.
 - **Backups.** Save your progress to a file and restore it on another computer. You see both side by side first, and you can undo it.
 - **A binder worth looking through.** Pin your top five, tilt cards to catch the
-  light, earn 17 titles, and write a memory note on the back.
+  light, earn 17 titles to wear beside her name, and write a memory note on the back.
 
 | Binder | Card stats |
 | :---: | :---: |

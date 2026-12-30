@@ -16,6 +16,7 @@ import { makeSand, grainOpacity, seededRandom } from './reveal.js';
 import { extractColors, buildTheme } from './palette.js';
 import { keep, kept, load, save as store } from './storage.js';
 import { startCalendar } from './recap.js';
+import { titleTag } from './titles.js';
 import { startFocusMode } from './focusmode.js';
 import { backupName, makeBackup, readBackup, summarize } from './backup.js';
 
@@ -279,9 +280,9 @@ $('album').append(ascendButton);
 
 // One person in the panel: photo, member level and progress. The current card
 // and the companion both use it, so they carry the same weight.
-function personHtml(title, name, minutes, card) {
+function personHtml(title, name, minutes, card, worn) {
   const level = getLevel(minutes);
-  return `<h2><small>${title}</small> ${esc(name)}</h2>
+  return `<h2><small>${title}</small> <span class="named">${esc(name)}${worn ? ` ${titleTag(worn)}` : ''}</span></h2>
     <div class="who">${card ? `<span>${picture(card)}</span>` : ''}<p><b>Lv ${level.number}, ${level.name}</b>${formatMinutes(minutes)} together</p></div>
     <div class="meter"><div style="width:${level.progress * 100}%"></div></div>
     <p>${level.next ? `${formatMinutes(level.minutesLeft)} until Lv ${level.number + 1}, ${level.next}` : 'Highest level reached'}</p>`;
@@ -296,19 +297,20 @@ function renderCompanion() {
   let canPerform = false;
 
   if (status) {
-    const { cardLevel } = cardStats(equipped, state, ALL_CARDS, month());
+    const { cardLevel, titles, worn } = cardStats(equipped, state, ALL_CARDS, month());
     const shown = shownFrame(equipped);
     const shows = stageStatus(equipped.member, ALL_CARDS, state);
     const trophy = showWin(equipped);
     canPerform = shows.open && Boolean(shows.next) && shows.tries > 0 && state.timer.mode !== 'focus';
-    html += `<div class="part">${personHtml(same ? 'With your companion' : 'Now with', equipped.member.name, status.minutes, equipped)}
+    html += `<div class="part">${personHtml(same ? 'With your companion' : 'Now with', equipped.member.name, status.minutes, equipped, worn)}
       <div class="ascend"><b>${equipped.version.label} card, Lv ${cardLevel.number}</b>
       ${status.needs === null ? '<p>Fully ascended</p>' : `<p>${status.stage ? 'Final ascension' : 'Ascends'} at member Lv ${status.needs}${status.level >= status.needs ? ', reached' : ''}</p>
       <p>${status.copies >= COPIES_NEEDED ? `Spare copy ready (you have ${status.copies})` : 'Needs 1 spare copy of this card'}</p>
       ${status.ready ? `<p><b>${T.isRunning(state.timer) ? 'Ready when this session ends' : 'Press Ascend on the card'}</b> (${status.copies} copies to ${status.copies - 1})</p>` : ''}`}
       ${status.stage || shows.won.length ? `<label for="framepick">Frame</label><select id="framepick">${['No frame', 'Pixel frame', 'Final frame'].slice(0, status.stage + 1)
         .map((label, i) => `<option value="${i}" ${!trophy && i === shown ? 'selected' : ''}>${label}</option>`).join('')}
-        ${shows.won.map(({ show, at }) => `<option value="${esc(show.id)}" ${trophy?.show === show ? 'selected' : ''}>${esc(show.name)}, ${winDate(at)}</option>`).join('')}</select>` : ''}</div></div>
+        ${shows.won.map(({ show, at }) => `<option value="${esc(show.id)}" ${trophy?.show === show ? 'selected' : ''}>${esc(show.name)}, ${winDate(at)}</option>`).join('')}</select>` : ''}
+      ${titles.length ? `<label for="titlepick">Title</label><select id="titlepick"><option value="">No title</option>${titles.map((t) => `<option ${t.name === worn ? 'selected' : ''}>${t.name}</option>`).join('')}</select>` : ''}</div></div>
       ${shows.open ? stageHtml(shows) : ''}`;
   }
   if (c) {
@@ -351,10 +353,14 @@ const frameStyle = (card) => (usesArt(card)
   : `border-image-source:url('${frameArt(card.member, shownFrame(card) === 2)}')`);
 
 companion.onchange = (e) => {
+  if (e.target.id === 'titlepick') { wearTitle(state.equipped, e.target.value); $('titlepick').focus(); }
   if (e.target.id !== 'framepick') return;
   update({ frameChoice: { ...state.frameChoice, [state.equipped]: getShow(e.target.value) ? e.target.value : Number(e.target.value) } });
   $('framepick').focus();
 };
+
+// Each card remembers its own title. An empty name takes it off.
+const wearTitle = (id, name) => update({ titleChoice: { ...state.titleChoice, [id]: name } });
 
 // The music show part of the panel: the next show, and when you can perform.
 function stageHtml({ next, votes, tries, won }) {
@@ -534,6 +540,7 @@ function render() {
   renderClock();
   $('mode').textContent = t.mode === 'focus' ? state.hobby : NAMES[t.mode];
   $('go').textContent = running ? 'Pause' : started ? 'Resume' : 'Start';
+  document.body.classList.toggle('insession', running && t.mode === 'focus'); // dims the options, see style.css
   $('reset').textContent = t.mode === 'focus' ? 'Reset' : 'Skip break';
   $('length').value = state.length;
   $('length').disabled = $('hobby').disabled = started && t.mode === 'focus';
@@ -718,6 +725,7 @@ const openViewer = createViewer({
   wins: (c) => stageStatus(c.member, ALL_CARDS, state).won,
   canAscend: (c) => ascensionStatus(c, state).ready,
   equip: (id) => update({ equipped: id }),
+  wearTitle: (id, name) => wearTitle(id, name),
   saveNote: (id, text) => { state.notes = { ...state.notes, [id]: text }; save(state); },
   toTimer: () => $('album').scrollIntoView({ block: 'center' }),
   closed: (id) => focusCard('.view', id),

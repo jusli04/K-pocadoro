@@ -9,6 +9,7 @@ export const DEFAULT_STATE = {
   raffle: { entries: {}, losses: {} }, // fansign raffles, per hobby
   collection: {},
   equipped: null, // id of the card shown behind the timer
+  titleChoice: {}, // the title each card wears
   sessions: [], // { hobby, minutes, at }
   stage: {}, // music shows, per member: { tries, wins: { show: { at, score } } }
   hobbies: ['Study', 'Coding', 'Drawing'],

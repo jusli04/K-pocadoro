@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cardStats, cardOdds, getCardLevel, longestStreak, recordPulls } from '../src/cardstats.js';
+import { TITLE_LOOKS } from '../src/titles.js';
+import { contrast } from '../src/palette.js';
+import { TITLES, cardStats, cardOdds, getCardLevel, longestStreak, recordPulls } from '../src/cardstats.js';
 import { drawFairly } from '../src/rewards.js';
 import { ALL_CARDS, getCard } from '../src/cards.js';
 
@@ -64,4 +66,21 @@ test('the shown odds match real pulls, and add up to 1', () => {
 test('card levels go from 1 to 10', () => {
   assert.equal(getCardLevel(0).number, 1);
   assert.deepEqual(getCardLevel(99_999), { number: 10, minutesLeft: 0, progress: 1 });
+});
+
+test('a card wears a title only if it earned it', () => {
+  const state = { collection: { 'haru-pet': 1 }, sessions: [s('haru-pet', 25, at(1, 1))] };
+  const worn = (titleChoice) => cardStats(getCard('haru-pet'), { ...state, titleChoice }, ALL_CARDS, 12).worn;
+  assert.equal(worn(undefined), null);
+  assert.equal(worn({ 'haru-pet': 'Night Owl' }), 'Night Owl');
+  assert.equal(worn({ 'haru-pet': 'Divine' }), null);
+  assert.equal(worn({ 'haru-album': 'Night Owl' }), null); // another card's choice
+});
+
+test('every title has its own look, and its text is readable', () => {
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  assert.deepEqual(Object.keys(TITLE_LOOKS).sort(), TITLES.map(([name]) => name).sort());
+  for (const [name, [from, to, text]] of Object.entries(TITLE_LOOKS)) {
+    for (const side of [from, to]) assert.ok(contrast(rgb(side), rgb(text)) >= 4.5, name);
+  }
 });

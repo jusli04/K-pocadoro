@@ -495,3 +495,26 @@ html:has(.focusing){overflow:hidden}
   body:not(.focusing) #album.onair{max-width:max(250px,calc((100svh - 270px)/1.46))}
   body:not(.focusing) #album.onair.crowned{max-width:max(250px,calc((100svh - 270px)/1.57))}
 }
+
+/* Titles worn beside a name (src/titles.js) */
+.named{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.tag{display:inline-block;transform:skewX(-12deg);padding:3px 11px;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--text) 55%,transparent);
+  background:linear-gradient(100deg,var(--from),var(--to));color:var(--text);font:700 14px/1.35 Outfit,system-ui,sans-serif;white-space:nowrap}
+.tag>span{display:block;transform:skewX(12deg)}
+.wardrobe{display:flex;flex-wrap:wrap;gap:8px 12px;margin:-4px 0 0 2px}
+.wardrobe button{min-height:0;padding:4px;border:2px solid transparent;border-radius:8px;background:none}
+.wardrobe button:hover{border-color:color-mix(in srgb,currentColor 45%,transparent)}.wardrobe [aria-pressed=true]{border-color:currentColor}
+.wardrobe .tag{font-size:15px}
+/* The panel stays dim until you need it, but the title keeps its colour */
+#companion{opacity:1}
+#companion:not(:hover,:focus,:focus-within,.ready) :is(.part>:not(h2),.part>h2:not(:has(.tag))){opacity:.35}
+#companion:not(:hover,:focus,:focus-within,.ready) h2:has(.tag){color:color-mix(in srgb,var(--on-bg) 35%,transparent)}
+#companion:not(:hover,:focus,:focus-within,.ready) .part+.part{border-color:color-mix(in srgb,var(--on-bg) 35%,transparent)}
+#companion :is(.part>*,h2 small){transition:opacity .3s,color .3s}
+@media(hover:none){#companion .part>*,#companion h2 small{opacity:1!important}#companion h2{color:inherit!important}}
+
+/* During a session the options dim like the companion panel, until you hover,
+   pause or finish. With the cover up they fade further (see "Covered view"). */
+body.insession:not(:has(.covered)) header:not(:hover),
+body.insession:not(:has(.covered)) .controls:not(:hover,:has(:focus-visible),:has(#status:not(:empty))){opacity:.35}
+@media(hover:none){body.insession:not(:has(.covered)) :is(header,.controls):not(:has(:focus-visible)){opacity:.6}}

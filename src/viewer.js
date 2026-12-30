@@ -3,6 +3,7 @@ import { cardFace, esc } from './portrait.js';
 import { cardStats } from './cardstats.js';
 import { formatMinutes } from './companion.js';
 import { SHOWS, winDate } from './shows.js';
+import { titleTag } from './titles.js';
 
 const TILT = 13; // degrees at the edge of the card
 const NOTE_LENGTH = 90;
@@ -56,14 +57,14 @@ export function createViewer(app) {
     ].filter(Boolean);
     const on = state.equipped === card.id;
     const pin = app.pin(card.id);
-    facts.innerHTML = `<h2>${name}</h2><p>${esc(card.member.group)}, ${card.version.label}, <b>${card.tier.label}</b></p>
+    facts.innerHTML = `<h2 class="named">${name}${s.worn ? ` ${titleTag(s.worn)}` : ''}</h2><p>${esc(card.member.group)}, ${card.version.label}, <b>${card.tier.label}</b></p>
       ${meter('This card', s.cardLevel.number, s.cardLevel.progress, s.cardLevel.minutesLeft)}
       ${meter(`${name}, all cards`, s.memberLevel.number, s.memberLevel.progress, s.memberLevel.minutesLeft)}
       <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${app.wins(card).length ? `<p><b>Music show wins</b> ${app.wins(card).length} of ${SHOWS.length}</p>
       <ul class="titles">${app.wins(card).map(({ show, at }) => `<li>${esc(show.name)} <small>${winDate(at)}</small></li>`).join('')}</ul>` : ''}
-      <p><b>Titles</b> ${s.titles.length} of ${s.titleCount}</p>
-      ${s.titles.length ? `<ul class="titles">${s.titles.map((t) => `<li title="${t.how}">${t.name}</li>`).join('')}</ul>` : ''}
+      <p><b>Titles</b> ${s.titles.length} of ${s.titleCount}${s.titles.length ? '. Press one to wear it.' : ''}</p>
+      ${s.titles.length ? `<div class="wardrobe">${s.titles.map((t) => `<button data-title="${t.name}" title="${t.how}" aria-pressed="${t.name === s.worn}">${titleTag(t.name)}</button>`).join('')}</div>` : ''}
       ${s.nextTitle ? `<small>Next: ${s.nextTitle.name}. ${s.nextTitle.how}.</small>` : ''}`;
     $('.actions').innerHTML = `<button class="main" id="v-equip">${on ? 'Take off timer' : 'Equip on timer'}</button>
       ${app.canAscend(card) ? '<button id="v-ascend">Go and ascend</button>' : ''}
@@ -114,6 +115,16 @@ export function createViewer(app) {
   });
   for (const end of ['pointerleave', 'pointercancel']) tilt.addEventListener(end, () => { turn.classList.remove('held'); lean(0.5, 0.5); });
 
+  // Press a title to wear it, and again to take it off
+  facts.onclick = (e) => {
+    const button = e.target.closest('[data-title]');
+    if (!button) return;
+    const { title } = button.dataset;
+    app.wearTitle(card.id, button.getAttribute('aria-pressed') === 'true' ? '' : title);
+    renderFacts();
+    facts.querySelector(`[data-title="${title}"]`).focus({ preventScroll: true });
+    if (!still.matches) facts.querySelector('.named .tag')?.animate([{ transform: 'skewX(-12deg) translateX(-14px)', opacity: 0 }, {}], { duration: 240, easing: 'ease-out' });
+  };
   tilt.onclick = (e) => { if (!e.target.closest('textarea, label')) flip(!flipped); };
   $('#v-flip').onclick = () => flip(!flipped);
   $('#v-prev').onclick = () => step(-1);

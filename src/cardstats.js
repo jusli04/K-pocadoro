@@ -58,7 +58,7 @@ const HOLIDAYS = ['12-25', '1-1']; // month-day. Add your own, like a birthday
 const FIRST_TIME_ONLY = ['Lucky Win', 'Pity Princess'];
 
 // Each title: what it's called, how to get it, and the check.
-const TITLES = [
+export const TITLES = [
   ['Day One', 'The first card you ever studied with', (x) => x.isFirst],
   ['Study Partner', 'Finish 10 sessions together', (x) => x.sessions.length >= 10],
   ['Deep Focus', 'Finish five 50-minute sessions together', (x) => x.sessions.filter((s) => s.minutes >= 50).length >= 5],
@@ -117,8 +117,10 @@ export function cardStats(card, state, cards, month) {
     isFirst: sessions.length > 0 && all.find((s) => s.card)?.card === card.id,
   };
   const titles = TITLES.map(([name, how, check]) => ({ name, how, earned: Boolean(check(facts)) }));
+  const wanted = state.titleChoice?.[card.id];
   return {
     ...facts,
+    worn: titles.find((t) => t.earned && t.name === wanted)?.name ?? null, // the title this card wears
     sessions: sessions.length,
     minutes,
     cardLevel: getCardLevel(minutes),
