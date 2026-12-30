@@ -30,7 +30,7 @@ No sign-up. To see everything in a minute, set the session length to
 - **Focus mode.** Hides everything but the card and the clock while a session runs, with optional full screen.
 - **Focus calendar.** See each day's hobbies and members, keep a streak that allows a rest day, and save a recap card for the month.
 - **Backups.** Save your progress to a file and restore it on another computer. You see both side by side first, and you can undo it.
-- **A binder worth looking through.** Pin your top five, tilt cards to catch the
+- **A binder worth looking through.** Fold away groups you aren't looking at. Pin your top five, tilt cards to catch the
   light, earn 17 titles to wear beside her name, and write a memory note on the back.
 
 | Binder | Card stats |

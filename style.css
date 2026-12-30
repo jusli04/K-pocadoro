@@ -518,3 +518,12 @@ html:has(.focusing){overflow:hidden}
 body.insession:not(:has(.covered)) header:not(:hover),
 body.insession:not(:has(.covered)) .controls:not(:hover,:has(:focus-visible),:has(#status:not(:empty))){opacity:.35}
 @media(hover:none){body.insession:not(:has(.covered)) :is(header,.controls):not(:has(:focus-visible)){opacity:.6}}
+
+/* Groups that fold in the full binder. The heading follows you down the page. */
+.foldall{display:flex;justify-content:flex-end;margin-top:18px}
+.foldable>.group{position:sticky;top:0;z-index:5;margin:14px 0 0;padding:6px 0;background:var(--cherry)}
+.group:is(h3) .fold{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px 16px;font:inherit;text-align:left}
+.group .fold small{font:600 16px Outfit,system-ui,sans-serif;margin-left:auto}
+.group .fold i{width:11px;height:11px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);transition:transform .2s;flex:none}
+.group .fold[aria-expanded=true] i{transform:rotate(45deg) translate(-2px,-2px)}
+.foldable .grid{margin-top:12px}

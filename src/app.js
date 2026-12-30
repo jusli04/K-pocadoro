@@ -521,14 +521,23 @@ function renderBinder() {
   // Only cards you own, unless Preview all is on.
   const shown = ALL_CARDS.filter((c) => (filter === 'all' || c.version.id === filter)
     && (state.collection[c.id] || (preview && picking === null)));
-  $('binder').innerHTML = [...new Set(shown.map((c) => c.member.group))].map((group) => {
+  const groups = [...new Set(shown.map((c) => c.member.group))];
+  const folding = view === 'all'; // here a group folds down to just its heading
+  const anyOpen = groups.some((g) => !state.closedGroups?.[g]);
+  $('binder').innerHTML = (folding && groups.length > 1 ? `<div class="foldall"><button data-foldall="${anyOpen}">${anyOpen ? 'Collapse all groups' : 'Open all groups'}</button></div>` : '') + (groups.map((group) => {
     const cards = shown.filter((c) => c.member.group === group);
-    const open = view === 'all' || Boolean(state.openGroups?.[group]);
+    const open = folding ? !state.closedGroups?.[group] : Boolean(state.openGroups?.[group]);
+    const owned = cards.filter((c) => state.collection[c.id]).length;
+    const count = `${owned < cards.length ? `${owned} of ` : ''}${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`;
     const canFold = view === 'compact' && cards.length > SLOTS;
-    return `<div class="group"><h3>${esc(group)}</h3><span>${cards.length} ${cards.length === 1 ? 'card' : 'cards'}</span>
+    if (folding) {
+      return `<div class="foldable"><h3 class="group"><button class="fold" data-group="${esc(group)}" aria-expanded="${open}"><i aria-hidden="true"></i>${esc(group)} <small>${count}</small></button></h3>
+        ${open ? `<div class="grid">${cards.map(binderCard).join('')}</div>` : ''}</div>`;
+    }
+    return `<div class="group"><h3>${esc(group)}</h3><span>${count}</span>
       ${canFold ? `<button class="fold" data-group="${esc(group)}" aria-expanded="${open}">${open ? 'Show less' : `Show all ${cards.length}`}</button>` : ''}</div>
       <div class="${open ? 'grid' : 'five'}">${(open ? cards : highlights(cards, state)).map(binderCard).join('')}</div>`;
-  }).join('') || `<p class="none">${Object.values(state.collection).some(Boolean) ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`;
+  }).join('') || `<p class="none">${Object.values(state.collection).some(Boolean) ? 'No cards of this type yet.' : 'Your binder is empty. Finish a focus session and open a pack to get your first cards.'}</p>`);
 }
 
 function render() {
@@ -670,11 +679,21 @@ const shelf = document.querySelector('.shelf');
 shelf.addEventListener('click', (e) => {
   const button = e.target.closest('button');
   if (!button) return;
-  const { id, slot, view, group } = button.dataset;
+  const { id, slot, view, group, foldall } = button.dataset;
   if (view) { picking = null; preview = false; return update({ binderView: view }); }
+  if (foldall !== undefined) {
+    const every = Object.fromEntries(ALL_CARDS.map((c) => [c.member.group, foldall === 'true']));
+    update({ closedGroups: every });
+    return shelf.querySelector('[data-foldall]')?.focus({ preventScroll: true });
+  }
   if (group !== undefined) {
-    update({ openGroups: { ...state.openGroups, [group]: !state.openGroups?.[group] } });
-    return [...shelf.querySelectorAll('.fold')].find((b) => b.dataset.group === group)?.focus({ preventScroll: true });
+    const box = button.closest('.foldable');
+    const past = box?.getBoundingClientRect().top < 0; // you had scrolled into this group
+    const which = box ? 'closedGroups' : 'openGroups';
+    update({ [which]: { ...state[which], [group]: !state[which]?.[group] } });
+    const again = [...shelf.querySelectorAll('.fold')].find((b) => b.dataset.group === group);
+    if (past) again?.closest('.foldable').scrollIntoView({ block: 'start' });
+    return again?.focus({ preventScroll: true });
   }
   if (slot !== undefined) {
     picking = Number(slot);
